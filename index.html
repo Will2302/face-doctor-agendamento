@@ -5,51 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Face Doctor — Agendamento</title>
 <meta name="description" content="Agende seu procedimento facial na Face Doctor — Shopping Ibirapuera, Piso Campo Belo, São Paulo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <style>
-:root{--rose:#c98a7d;--rose-d:#a96a5e;--nude:#f7ece7;--sage:#8a9b8e;--gold:#c9a86a;--ink:#3d2c28;--muted:#8a7a74;--bg:#fdf9f7;--card:#fff;--line:#ead9d3;--ok:#4c7a57;--err:#b3402e}
+:root{--rose:#9d5c6e;--rose-d:#9d5c6e;--nude:#f9e8e4;--sage:#7d8b74;--gold:#b98d4f;--ink:#3d2c2c;--muted:#8a6f6f;--bg:#faf5f1;--card:#fff;--line:#eadbd2;--ok:#4c7a57;--err:#b3402e;--rose-soft:#f9e8e4;--footer-bg:#f6ece5;--halo:#f3d9cf;--font-display:'Playfair Display',Georgia,serif;--font-sans:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.55}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--ink);line-height:1.55}
 body,input,select,textarea,button{font-family:inherit}
-header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
-.topbar{max-width:1080px;margin:0 auto;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
-.brand{text-align:center;flex:1}
-.brand h1{font-size:clamp(22px,4vw,30px);letter-spacing:.18em;color:var(--rose-d)}
-.brand p{font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase}
-nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-nav button{background:none;border:0;padding:9px 12px;cursor:pointer;font-size:14px;color:var(--ink);border-radius:20px}
-nav button:hover,nav button.active{background:var(--nude);color:var(--rose-d)}
-main{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
+h1,h2,h3{font-family:var(--font-display)}
+button{min-height:2.75rem}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+header{background:rgba(250,245,241,.95);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.topbar{max-width:1024px;margin:0 auto;padding:14px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.brand{text-align:center}
+.brand h1{font-family:var(--font-display);font-size:clamp(1.7rem,7.5vw,2.9rem);letter-spacing:.14em;color:var(--rose-d);font-weight:600}
+.brand p{font-size:clamp(.6rem,2.6vw,.8rem);letter-spacing:.3em;color:var(--gold);text-transform:uppercase;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+nav button{background:none;border:0;padding:9px 16px;cursor:pointer;font-size:14px;font-weight:500;color:var(--ink);border-radius:999px;min-height:2.75rem}
+nav button:hover{background:var(--rose-soft);color:var(--rose-d)}
+nav button.active{background:var(--rose);color:#fff}
+main{max-width:1024px;margin:0 auto;padding:22px 16px 60px}
 section.view{display:none}
 section.view.active{display:block}
-.hero{text-align:center;padding:34px 12px 26px;background:linear-gradient(180deg,var(--nude),#fff);border:1px solid var(--line);border-radius:18px}
-.hero h2{font-size:clamp(24px,4.5vw,38px);color:var(--rose-d);margin-bottom:8px}
-.hero p{color:var(--muted);max-width:640px;margin:0 auto 16px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
-.chip{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:13px}
-.btn{display:inline-block;background:var(--rose);color:#fff;border:0;border-radius:24px;padding:12px 26px;font-size:15px;cursor:pointer;text-decoration:none}
-.btn:hover{background:var(--rose-d)}
+.hero{position:relative;overflow:hidden;text-align:center;max-width:48rem;margin:0 auto;padding:32px 16px 40px;background:transparent;border:0;border-radius:0}
+.hero::before{content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);width:42rem;max-width:120vw;height:18rem;background:radial-gradient(ellipse at center,var(--halo),transparent 70%);opacity:.7;pointer-events:none}
+.hero>*{position:relative}
+.eyebrow{color:var(--gold);font-size:12px;font-weight:600;letter-spacing:.35em;text-transform:uppercase;margin-bottom:12px}
+.hero h2{font-family:var(--font-display);font-size:clamp(36px,6vw,48px);font-weight:600;line-height:1.15;color:var(--ink);margin-bottom:12px}
+.hero p{color:var(--muted);max-width:36rem;margin:0 auto 16px;font-size:16px}
+@media(min-width:640px){.hero p{font-size:18px}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 20px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px}
+.hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+@media(max-width:640px){.hero-ctas{flex-direction:column;align-items:stretch}.hero-ctas .btn{width:100%}}
+.btn{display:inline-block;background:var(--rose);color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;min-height:3rem}
+.btn:hover{filter:brightness(1.1)}
 .btn.ghost{background:#fff;color:var(--rose-d);border:1px solid var(--rose)}
-.btn.small{padding:8px 16px;font-size:13px}
+.btn.small{padding:8px 16px;font-size:14px;min-height:2.75rem}
 .btn.danger{background:var(--err)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.card h3{font-size:17px;margin-bottom:4px}
-.card .price{color:var(--rose-d);font-weight:bold;font-size:17px;margin:6px 0}
-.card .dur{color:var(--muted);font-size:13px}
-.card p.desc{font-size:13.5px;color:var(--muted);min-height:38px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
-.panel h2{margin-bottom:6px;color:var(--rose-d)}
+.section-title{font-family:var(--font-display);font-size:30px;font-weight:600;text-align:center;margin:32px 0 8px;color:var(--ink)}
+.section-sub{text-align:center;color:var(--muted);max-width:36rem;margin:0 auto 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+@media(min-width:640px){.cards.proc-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.cards.proc-grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 1px 3px rgba(61,44,44,.06);display:flex;flex-direction:column}
+.card h3{font-family:var(--font-display);font-size:18px;font-weight:600;margin-bottom:4px}
+.card .price{font-family:var(--font-display);color:var(--rose-d);font-weight:600;font-size:20px;margin:6px 0}
+.card .dur{color:var(--muted);font-size:14px}
+.card p.desc{font-size:14px;color:var(--muted);flex:1;min-height:38px}
+.card .btn{width:100%;margin-top:12px;text-align:center}
+.hl-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media(min-width:640px){.hl-grid{grid-template-columns:repeat(3,1fr)}}
+.hl-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 1px 3px rgba(61,44,44,.06)}
+.hl-icon{width:44px;height:44px;border-radius:50%;background:var(--rose-soft);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.hl-icon svg{width:22px;height:22px;stroke:var(--rose);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hl-card h3{font-family:var(--font-display);font-size:18px;font-weight:600;margin-bottom:4px}
+.hl-card p{font-size:14px;color:var(--muted)}
+.testi-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media(min-width:640px){.testi-grid{grid-template-columns:repeat(3,1fr)}}
+.testi-card{background:var(--rose-soft);border:1px solid var(--line);border-radius:24px;padding:20px}
+.testi-stars{color:var(--gold);letter-spacing:.1em;margin-bottom:8px}
+.testi-card p{font-size:14px}
+.testi-card .testi-name{font-size:14px;font-weight:600;margin-top:10px}
+.contact-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;margin-top:32px}
+@media(min-width:640px){.contact-card{padding:32px}}
+.contact-card h2{font-family:var(--font-display);font-size:24px;font-weight:600;margin-bottom:12px}
+.contact-grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:640px){.contact-grid{grid-template-columns:1fr 1fr}}
+.contact-card a{color:var(--rose-d)}
+.link-accent{color:var(--rose-d);text-decoration:underline;font-weight:500}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px;margin-top:16px;box-shadow:0 1px 3px rgba(61,44,44,.06)}
+.panel h2{margin-bottom:6px;color:var(--rose-d);font-family:var(--font-display);font-size:24px}
 .panel h3{margin:16px 0 8px;color:var(--rose-d)}
 label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
 input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--rose);outline-offset:1px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.row{grid-template-columns:1fr}}
 .steps{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
-.step{flex:1;min-width:110px;text-align:center;font-size:12px;padding:8px 4px;border-radius:20px;background:var(--nude);color:var(--muted)}
+.step{flex:1;min-width:110px;text-align:center;font-size:12px;padding:8px 4px;border-radius:999px;background:var(--nude);color:var(--muted)}
 .step.on{background:var(--rose);color:#fff}
 .msg{padding:11px 14px;border-radius:10px;margin:12px 0;font-size:14px;display:none}
 .msg.show{display:block}
@@ -67,11 +104,12 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05
 .cal-day small{display:block;font-size:10px;color:var(--muted)}
 .cal-day.sel small{color:#fff}
 .times{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.time{border:1px solid var(--line);border-radius:20px;padding:8px 14px;cursor:pointer;background:#fff;font-size:14px}
+.time{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;font-size:14px;min-height:2.75rem}
 .time.sel{background:var(--rose);color:#fff;border-color:var(--rose)}
 .time.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 .codebox{font-size:30px;letter-spacing:.4em;text-align:center;font-weight:bold;color:var(--rose-d);background:var(--nude);border:1px dashed var(--rose);border-radius:12px;padding:12px;margin:12px 0}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px;border-top:1px solid var(--line)}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px;border-top:1px solid var(--line);background:var(--footer-bg)}
+footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--ink);margin-bottom:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
 .modal.show{display:flex}
 .modal .box{background:#fff;border-radius:16px;padding:24px;max-width:460px;width:100%}
@@ -87,8 +125,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px;bor
 <body>
 <header>
   <div class="topbar">
-    <div class="brand"><h1>FACE DOCTOR</h1><p>Botox &amp; Rejuvenescimento Facial</p></div>
-    <nav>
+    <div class="brand"><h1>FACE DOCTOR</h1><p>Botox &amp; Rejuvenescimento Facial</p></div>    <nav>
       <button data-nav="home" class="active">Início</button>
       <button data-nav="procedimentos">Procedimentos</button>
       <button data-nav="agendar">Agendar</button>
@@ -101,25 +138,50 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px;bor
 <!-- ============ HOME ============ -->
 <section id="view-home" class="view active">
   <div class="hero">
-    <h2>Realce a sua beleza natural</h2>
+    <p class="eyebrow">Estética Facial Premium</p>
+    <h2>Realce sua beleza natural com quem entende de rosto</h2>
     <p>Procedimentos faciais com segurança, técnica e cuidado. Agende online em poucos passos — sem precisar ligar.</p>
     <div class="chips">
       <span class="chip">📍 Av. Ibirapuera, 3103 — Piso Campo Belo, Shopping Ibirapuera</span>
       <span class="chip">🕐 Seg–Sáb 10h–22h · Dom 14h–20h</span>
       <span class="chip">📱 (11) 99381-4073</span>
     </div>
-    <button class="btn" onclick="go('agendar')">Agendar agora</button>
-    <a class="btn ghost" href="https://wa.me/5511993814073?text=Ol%C3%A1!%20Quero%20agendar%20um%20procedimento%20na%20Face%20Doctor." target="_blank" rel="noopener">Falar no WhatsApp</a>
+    <div class="hero-ctas">
+      <button class="btn" onclick="go('agendar')">Agendar agora</button>
+      <button class="btn ghost" onclick="go('procedimentos')">Ver procedimentos</button>
+      <a class="btn ghost" href="https://wa.me/5511993814073?text=Ol%C3%A1!%20Quero%20agendar%20um%20procedimento%20na%20Face%20Doctor." target="_blank" rel="noopener">Chamar no WhatsApp</a>
+    </div>
   </div>
-  <div class="panel"><h2>Procedimentos em destaque</h2><p style="color:var(--muted)">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — todos com 90 minutos de duração.</p>
-  <button class="btn small" onclick="go('procedimentos')">Ver todos os procedimentos</button></div>
+  <h2 class="section-title">Por que a Face Doctor?</h2>
+  <div class="hl-grid">
+    <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9C1 8.5 3 5 6.5 5c2 0 3.5 1.2 4.5 2.6l1 1.4 1-1.4C14 6.2 15.5 5 17.5 5 21 5 23 8.5 21.5 12c-2 4.3-9.5 9-9.5 9z"/></svg></div><h3>Cuidado de verdade</h3><p>Atendimento individual, com avaliação e acompanhamento em cada procedimento.</p></div>
+    <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><h3>Localização premium</h3><p>Shopping Ibirapuera, Piso Campo Belo — fácil de chegar e de estacionar.</p></div>
+    <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Agendamento online</h3><p>Escolha o procedimento, a data e o horário em poucos passos, sem ligar.</p></div>
+  </div>
+  <h2 class="section-title">Procedimentos em destaque</h2>
+  <p class="section-sub">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — todos com 90 minutos de duração.</p>
+  <div id="home-featured" class="cards proc-grid"></div>
+  <p style="text-align:center;margin-top:16px"><a class="link-accent" href="#" onclick="go('procedimentos');return false">Ver todos os 28 procedimentos</a></p>
+  <h2 class="section-title">Quem já cuidou do rosto aqui</h2>
+  <div class="testi-grid">
+    <div class="testi-card"><div class="testi-stars">★★★★★</div><p>“Atendimento impecável do início ao fim. Me senti segura e o resultado ficou natural.”</p><p class="testi-name">Mariana S.</p></div>
+    <div class="testi-card"><div class="testi-stars">★★★★★</div><p>“A equipe explica tudo com calma e o agendamento online facilita muito a vida.”</p><p class="testi-name">Fernanda L.</p></div>
+    <div class="testi-card"><div class="testi-stars">★★★★★</div><p>“Volto sempre. O cuidado com cada detalhe faz toda a diferença.”</p><p class="testi-name">Patrícia M.</p></div>
+  </div>
+  <div class="contact-card">
+    <h2>Contato e horário de atendimento</h2>
+    <div class="contact-grid">
+      <div><p><b>Endereço</b><br>Av. Ibirapuera, 3103 — Piso Campo Belo, Shopping Ibirapuera, Indianópolis, São Paulo/SP, CEP 04029-200</p><p style="margin-top:10px"><b>WhatsApp</b><br><a href="https://wa.me/5511993814073" target="_blank" rel="noopener">(11) 99381-4073</a></p></div>
+      <div><p><b>Horários</b><br>Seg–Sáb 10:00–22:00<br>Dom e feriados 14:00–20:00</p><p style="margin-top:10px"><a class="btn" href="https://wa.me/5511993814073?text=Ol%C3%A1!%20Quero%20agendar%20um%20procedimento%20na%20Face%20Doctor." target="_blank" rel="noopener">Chamar no WhatsApp</a></p></div>
+    </div>
+  </div>
 </section>
 <!-- ============ PROCEDIMENTOS ============ -->
 <section id="view-procedimentos" class="view">
   <h2 style="color:var(--rose-d)">Procedimentos</h2>
   <p style="color:var(--muted)">Todos os procedimentos têm duração de 90 minutos. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
   <div id="proc-status" class="msg info show">Carregando procedimentos…</div>
-  <div id="proc-grid" class="cards"></div>
+  <div id="proc-grid" class="cards proc-grid"></div>
 </section>
 <!-- ============ AGENDAR ============ -->
 <section id="view-agendar" class="view">
@@ -164,7 +226,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px;bor
   </div>
 </section>
 </main>
-<footer>Face Doctor — Av. Ibirapuera, 3103 · Piso Campo Belo · Shopping Ibirapuera · São Paulo/SP · CEP 04029-200<br>WhatsApp (11) 99381-4073 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
+<footer><div class="foot-brand">Face Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Ibirapuera, 3103 · Piso Campo Belo · Shopping Ibirapuera · São Paulo/SP · CEP 04029-200<br>WhatsApp (11) 99381-4073 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
 <!-- modal genérico -->
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <script>
@@ -199,6 +261,7 @@ async function loadProcedures(){
   }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não foi possível ler o banco agora — exibindo lista padrão. Verifique o grants.sql no Supabase.","err"); }
   $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
   $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Escolher</button></div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,6).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
