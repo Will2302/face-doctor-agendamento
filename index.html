@@ -350,7 +350,7 @@ async function findNearest(){
     const hrs=hoursFor(d); if(!hrs) continue;
     const busy=busyByDate[isoDate(d)]||[];
     for(let t=hrs.open;t+DUR<=hrs.close;t+=GAP){
-      if(i===0 && t<=now.getHours()*60+now.getMinutes()) continue;
+      if(i===0 && t<now.getHours()*60+now.getMinutes()+90) continue; // mínimo de 1h30 de antecedência
       const clash=busy.some(([a,b])=>t<b && t+DUR+GAP>a);
       if(!clash){
         const label=(i===0?"hoje":i===1?"amanhã":d.toLocaleDateString("pt-BR",{weekday:"long"}))+", "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+minToStr(t);
@@ -375,7 +375,7 @@ async function renderTimes(){
   }catch(e){ /* sem banco: mostra todos os horários */ }
   box.innerHTML="";
   for(let t=open; t+DUR<=close; t+=GAP){
-    const end=t+DUR+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<=nowD.getHours()*60+nowD.getMinutes();
+    const end=t+DUR+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<nowD.getHours()*60+nowD.getMinutes()+90; // mínimo de 1h30 de antecedência
     const clash=pastToday||busy.some(([s,e])=> t<e && end>s);
     const el=document.createElement("button"); el.className="time"+(clash?" off":""); el.textContent=minToStr(t); el.disabled=clash;
     el.onclick=()=>{ document.querySelectorAll(".time").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.time=minToStr(t); $("bk-to3").disabled=false; };
