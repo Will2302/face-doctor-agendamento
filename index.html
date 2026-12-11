@@ -223,7 +223,11 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div id="my-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
     <div id="my-msg" class="msg"></div>
     <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
-  <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div><button class="btn ghost" onclick="myLogout()">Sair</button></div>
+  <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div>
+    <h3>Meus dados</h3><div id="my-profile-msg" class="msg"></div>
+    <div class="row"><div><label>Nome completo</label><input id="pf-nome"></div><div><label>Telefone / WhatsApp</label><input id="pf-tel"></div></div>
+    <div class="row"><div><label>Data de nascimento</label><input id="pf-nasc" type="date"></div><div><label>E-mail</label><input id="pf-email" type="email"></div></div>
+    <div style="margin-top:12px"><button class="btn small" onclick="myUpdateProfile()">Salvar meus dados</button> <button class="btn ghost" onclick="myLogout()">Sair</button></div></div>
 </section>
 <!-- ============ FUNCIONÁRIOS ============ -->
 <section id="view-funcionarios" class="view">
@@ -257,6 +261,15 @@ async function callEdge(action, identificador, codigo){
   if(!r.ok) throw new Error(j.error || "Falha ao comunicar com o servidor de códigos.");
   return j;
 }
+const CLIENTE_URL = SUPABASE_URL + "/functions/v1/cliente";
+let clienteToken = null; // sessao do cliente: so em memoria, nunca salva no navegador
+/* Chama a Edge Function "cliente": o navegador nao acessa clientes/agendamentos direto. */
+async function callCliente(payload){
+  const r = await fetch(CLIENTE_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON}, body: JSON.stringify(payload)});
+  const j = await r.json().catch(()=>({ok:false,error:"Resposta inválida do servidor."}));
+  if(!r.ok || j.ok===false) throw new Error(j.error || "Falha ao comunicar com o servidor.");
+  return j;
+}
 const WHATS = "5511900000000";
 const DUR = 90, GAP = 10; // minutos
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
@@ -283,9 +296,13 @@ async function loadProcedures(){
     if(data && data.length) $("proc-status").className="msg";
     else showMsg("proc-status","Não conseguimos carregar a lista completa agora. Chame no WhatsApp que te ajudamos.","info");
   }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não conseguimos carregar a lista completa agora. Chame no WhatsApp que te ajudamos.","err"); }
-  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
-  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Escolher</button></div>`).join("");
-  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
+  // Lista reserva (ids fb*): sem banco nao da para agendar online, vai para o WhatsApp.
+  const procBtn=(p,label)=> String(p.id).startsWith("fb")
+    ? `<a class="btn small" style="margin-top:10px;text-align:center" href="https://wa.me/${WHATS}?text=${encodeURIComponent("Olá! Quero agendar "+p.nome+" na Facial Doctor.")}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`
+    : `<button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">${label}</button>`;
+  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
@@ -344,11 +361,9 @@ async function findNearest(){
   const end=new Date(today); end.setDate(end.getDate()+30);
   let busyByDate={};
   try{
-    const {data:ag}=await sb.from("agendamentos").select("data,hora").gte("data",isoDate(today)).lte("data",isoDate(end)).not("status","eq","cancelado");
-    (ag||[]).forEach(a=>{ const [h,mi]=a.hora.split(":").map(Number); (busyByDate[a.data]=busyByDate[a.data]||[]).push([h*60+mi,h*60+mi+DUR]); });
-    const {data:bl}=await sb.from("bloqueios").select("data,hora_inicio,hora_fim").gte("data",isoDate(today)).lte("data",isoDate(end));
-    (bl||[]).forEach(b=>{ const [h1,m1]=b.hora_inicio.split(":").map(Number); const [h2,m2]=b.hora_fim.split(":").map(Number); (busyByDate[b.data]=busyByDate[b.data]||[]).push([h1*60+m1,h2*60+m2]); });
-  }catch(e){ /* sem banco: considera tudo livre */ }
+    const r=await callCliente({action:"busy",de:isoDate(today),ate:isoDate(end)});
+    (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); (busyByDate[b.data]=busyByDate[b.data]||[]).push([h1*60+m1,h2*60+m2]); });
+  }catch(e){ /* sem servidor: considera tudo livre */ }
   for(let i=0;i<=30;i++){ const d=new Date(today); d.setDate(d.getDate()+i);
     const hrs=hoursFor(d); if(!hrs) continue;
     const busy=busyByDate[isoDate(d)]||[];
@@ -371,11 +386,9 @@ async function renderTimes(){
   const {open,close}=hrs; const dateStr=isoDate(bk.date);
   let busy=[];
   try{
-    const {data:ag}=await sb.from("agendamentos").select("hora").eq("data",dateStr).not("status","eq","cancelado");
-    (ag||[]).forEach(a=>{ const [h,m]=a.hora.split(":").map(Number); busy.push([h*60+m, h*60+m+DUR]); });
-    const {data:bl}=await sb.from("bloqueios").select("hora_inicio,hora_fim").eq("data",dateStr);
-    (bl||[]).forEach(b=>{ const [h1,m1]=b.hora_inicio.split(":").map(Number); const [h2,m2]=b.hora_fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
-  }catch(e){ /* sem banco: mostra todos os horários */ }
+    const r=await callCliente({action:"busy",data:dateStr});
+    (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
+  }catch(e){ /* sem servidor: mostra todos os horários */ }
   box.innerHTML="";
   for(let t=open; t+DUR<=close; t+=GAP){
     const end=t+DUR+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<nowD.getHours()*60+nowD.getMinutes()+90; // mínimo de 1h30 de antecedência
@@ -388,11 +401,10 @@ async function renderTimes(){
 async function bkAutofill(){
   const cpf=onlyDigits($("c-cpf").value), email=$("c-email").value.trim().toLowerCase();
   if(cpf.length!==11 && !email) return;
+  if(clienteToken) return; // ja validado nesta sessao
   try{
-    let q=sb.from("clientes").select("*").limit(1);
-    if(cpf.length===11) q=q.eq("cpf",cpf); else q=q.eq("email",email);
-    const {data}=await q.maybeSingle();
-    if(data){ bk.cliente=data; if(!$("c-nome").value)$("c-nome").value=data.nome_completo||""; if(!$("c-tel").value)$("c-tel").value=data.telefone||""; if(!$("c-nasc").value&&data.data_nascimento)$("c-nasc").value=data.data_nascimento; if(!$("c-email").value)$("c-email").value=data.email||""; bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); showMsg("bk-msg","Que bom te ver de novo! Valide com o código para confirmar o agendamento.","ok"); }
+    const r=await callCliente({action:"lookup",cpf:cpf.length===11?cpf:undefined,email:email||undefined});
+    if(r.existe){ bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); showMsg("bk-msg","Que bom te ver de novo! Valide com o código enviado para o seu e-mail para confirmar o agendamento.","ok"); }
   }catch(e){}
 }
 async function bkRequestCode(){
@@ -408,118 +420,107 @@ async function bkRequestCode(){
 async function bkConfirm(){
   hideMsg("bk-msg");
   if(!bk.proc||!bk.date||!bk.time) return showMsg("bk-msg","Escolha procedimento, data e horário.","err");
+  if(String(bk.proc.id).startsWith("fb")) return showMsg("bk-msg","Agendamento online indisponível agora. Chame no WhatsApp que te ajudamos.","err");
   const nome=$("c-nome").value.trim(), cpf=onlyDigits($("c-cpf").value), nasc=$("c-nasc").value, tel=$("c-tel").value.trim(), email=$("c-email").value.trim().toLowerCase(), obs=$("c-obs").value.trim();
   if(!nome||!validCPF(cpf)||!nasc||!tel||!email) return showMsg("bk-msg","Confira os dados: nome, CPF válido, nascimento, telefone e e-mail são obrigatórios.","err");
   if(!$("c-lgpd").checked) return showMsg("bk-msg","É preciso autorizar o uso dos dados (LGPD).","err");
-  if(bk.needsCode){
-    if(!bk.codeSent) return showMsg("bk-msg","Clique em “Enviar código por e-mail” e digite o código de 6 dígitos.","err");
+  if(bk.needsCode && !clienteToken){
+    if(!bk.codeSent) return showMsg("bk-msg","Clique em \u201cEnviar código por e-mail\u201d e digite o código de 6 dígitos.","err");
     const codigoDigitado=$("bk-code-in").value.trim();
     if(!/^\d{6}$/.test(codigoDigitado)) return showMsg("bk-msg","Digite o código de 6 dígitos enviado para o seu e-mail.","err");
     try{
       const v=await callEdge("verify-code", email, codigoDigitado);
       if(!v.valid) return showMsg("bk-msg", v.error || "Código incorreto.","err");
+      clienteToken=v.token; bk.cliente=v.cliente;
     }catch(e){ return showMsg("bk-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
   }
   try{
-    let cliente=bk.cliente;
-    if(!cliente){
-      const {data,error}=await sb.from("clientes").insert({nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}).select().single();
-      if(error && !String(error.message).includes("duplicate")) throw error;
-      if(error){ const {data:d2}=await sb.from("clientes").select("*").eq("cpf",cpf).maybeSingle(); cliente=d2; }
-      else cliente=data;
-    }
-    if(!cliente) throw new Error("Não foi possível salvar o cliente.");
-    const {error:e2}=await sb.from("agendamentos").insert({cliente_id:cliente.id,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time+":00",status:"pendente",observacoes:obs||null});
-    if(e2) throw e2;
-    bk.cliente=cliente;
+    await callCliente({action:"book",token:clienteToken||undefined,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
     $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p><p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
     const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
     bkStep(4);
-  }catch(e){ showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e)+". Confira sua conexão e tente de novo.","err"); }
+  }catch(e){
+    if(String(e.message||e).includes("já tem cadastro")){ bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); }
+    showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e),"err");
+  }
 }
 function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,codeSent:false}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
 </script>
 <script>
 /* ================= MEUS AGENDAMENTOS ================= */
-let my={cliente:null,email:null,codeExp:0,timer:null};
+let my={cliente:null,email:null,id:null,codeExp:0,timer:null};
 async function myRequestCode(resend){
   const id=$("my-id").value.trim(); if(!id) return showMsg("my-msg","Digite seu e-mail ou CPF.","err");
   const digits=onlyDigits(id);
-  let email=id.toLowerCase();
-  if(digits.length===11 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)){
-    // CPF: resolve o e-mail do cadastro antes de pedir o código.
-    try{
-      const {data}=await sb.from("clientes").select("email").eq("cpf",digits).maybeSingle();
-      if(!data?.email) return showMsg("my-msg","Cliente não cadastrado. Realize um agendamento agora para realizar seu procedimento e concluir seu cadastro.","err");
-      email=String(data.email).toLowerCase();
-    }catch(e){ return showMsg("my-msg","Não foi possível buscar o cadastro: "+(e.message||e),"err"); }
-  }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg("my-msg","Digite um e-mail válido ou o CPF cadastrado.","err");
+  const isMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id);
+  if(!isMail && digits.length!==11) return showMsg("my-msg","Digite um e-mail válido ou o CPF cadastrado.","err");
   try{
-    const {data:cad}=await sb.from("clientes").select("id").eq("email",email).maybeSingle();
-    if(!cad) return showMsg("my-msg","Cliente não cadastrado. Realize um agendamento agora para realizar seu procedimento e concluir seu cadastro.","err");
+    const r=await callCliente({action:"lookup",cpf:isMail?undefined:digits,email:isMail?id.toLowerCase():undefined});
+    if(!r.existe) return showMsg("my-msg","Cliente não cadastrado. Realize um agendamento agora para realizar seu procedimento e concluir seu cadastro.","err");
   }catch(e){ return showMsg("my-msg","Não foi possível buscar o cadastro: "+(e.message||e),"err"); }
   try{
     showMsg("my-msg","Enviando o código para o seu e-mail…","info");
-    await callEdge("send-code", email);
+    await callEdge("send-code", isMail?id.toLowerCase():digits);
   }catch(e){ return showMsg("my-msg",String(e.message||e),"err"); }
-  my.email=email; my.codeExp=Date.now()+10*60*1000;
+  my.email=isMail?id.toLowerCase():null; my.id=isMail?id.toLowerCase():digits; my.codeExp=Date.now()+10*60*1000;
   $("my-code-area").classList.remove("hidden");
   $("my-btn-code").classList.add("hidden"); $("my-btn-enter").classList.remove("hidden");
-  showMsg("my-msg","Código enviado para "+email+". Confira sua caixa de entrada (e o spam).","ok");
+  showMsg("my-msg","Código enviado para o seu e-mail cadastrado. Confira sua caixa de entrada (e o spam).","ok");
   clearInterval(my.timer);
   my.timer=setInterval(()=>{ const s=Math.max(0,Math.floor((my.codeExp-Date.now())/1000)); $("my-countdown").textContent=s?`Expira em ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:"Código expirado — peça outro."; if(!s) clearInterval(my.timer); },1000);
 }
 async function myValidateCode(){
   const codigoDigitado=$("my-code-in").value.trim();
   if(!/^\d{6}$/.test(codigoDigitado)) return showMsg("my-msg","Digite o código de 6 dígitos enviado para o seu e-mail.","err");
-  if(!my.email) return showMsg("my-msg","Peça o código primeiro.","err");
+  if(!my.id) return showMsg("my-msg","Peça o código primeiro.","err");
   let v;
-  try{ v=await callEdge("verify-code", my.email, codigoDigitado); }
+  try{ v=await callEdge("verify-code", my.id, codigoDigitado); }
   catch(e){ return showMsg("my-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
   if(!v.valid) return showMsg("my-msg", v.error || "Código incorreto.","err");
-  const id=$("my-id").value.trim(); const digits=onlyDigits(id);
+  clienteToken=v.token; my.cliente=v.cliente;
+  $("my-login").classList.add("hidden"); $("my-area").classList.remove("hidden");
+  $("my-greet").textContent="Olá, "+String(v.cliente.nome_completo||"").split(" ")[0]+"!";
+  fillProfile(v.cliente);
+  await myLoad();
+}
+function fillProfile(c){ $("pf-nome").value=c.nome_completo||""; $("pf-tel").value=c.telefone||""; $("pf-nasc").value=c.data_nascimento||""; $("pf-email").value=c.email||""; }
+async function myUpdateProfile(){
   try{
-    let q=sb.from("clientes").select("*").limit(1);
-    if(digits.length===11) q=q.eq("cpf",digits); else q=q.eq("email",id.toLowerCase());
-    const {data,error}=await q.maybeSingle();
-    if(error) throw error;
-    if(!data) return showMsg("my-msg","Cadastro não encontrado. Faça seu primeiro agendamento em “Agendar”.","err");
-    my.cliente=data; $("my-login").classList.add("hidden"); $("my-area").classList.remove("hidden");
-    $("my-greet").textContent="Olá, "+data.nome_completo.split(" ")[0]+"!";
-    await myLoad();
-  }catch(e){ showMsg("my-msg","Não foi possível entrar: "+(e.message||e),"err"); }
+    const r=await callCliente({action:"update-profile",token:clienteToken,nome_completo:$("pf-nome").value.trim(),telefone:$("pf-tel").value.trim(),data_nascimento:$("pf-nasc").value,email:$("pf-email").value.trim().toLowerCase()});
+    my.cliente=r.cliente; fillProfile(r.cliente);
+    showMsg("my-profile-msg","Dados salvos com sucesso.","ok");
+  }catch(e){ showMsg("my-profile-msg",String(e.message||e),"err"); }
 }
 async function myLoad(){
   try{
-    const {data,error}=await sb.from("agendamentos").select("*,procedimentos(nome,preco)").eq("cliente_id",my.cliente.id).order("data",{ascending:false});
-    if(error) throw error;
+    const r=await callCliente({action:"my",token:clienteToken});
+    const data=r.agendamentos||[];
     const now=new Date();
-    const rows=(data||[]).map(a=>{
+    const rows=data.map(a=>{
       const dt=new Date(a.data+"T"+a.hora); const canChange=(dt-now)>24*60*60*1000 && a.status!=="cancelado" && a.status!=="concluído";
       return `<tr><td>${esc(a.procedimentos?.nome||"")}</td><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")} ${String(a.hora).slice(0,5)}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${canChange?`<button class="btn small ghost" onclick="myReschedule('${a.id}')">Remarcar</button> <button class="btn small danger" onclick="myCancel('${a.id}')">Cancelar</button>`:""}</td></tr>`; }).join("");
     $("my-list").innerHTML=`<h3>Seus agendamentos</h3><table><tr><th>Procedimento</th><th>Data/Hora</th><th>Status</th><th>Ações</th></tr>${rows||'<tr><td colspan="4">Nenhum agendamento ainda.</td></tr>'}</table>`;
     const cut=new Date(); cut.setMonth(cut.getMonth()-24);
-    const hist=(data||[]).filter(a=>new Date(a.data)>=cut);
+    const hist=data.filter(a=>new Date(a.data)>=cut);
     $("my-history").innerHTML=`<h3>Histórico (últimos 24 meses)</h3><p style="font-size:14px">${hist.length} atendimento(s) registrado(s) nos últimos 24 meses.</p>`;
-  }catch(e){ $("my-list").innerHTML="<p>Não foi possível carregar os agendamentos.</p>"; }
+  }catch(e){ $("my-list").innerHTML="<p>Não foi possível carregar os agendamentos. "+esc(e.message||e)+"</p>"; }
 }
 async function myCancel(id){
   openModal(`<h3>Cancelar agendamento?</h3><p>O cancelamento é permitido até 24h antes do horário.</p><p style="margin-top:14px"><button class="btn danger" onclick="myCancelDo('${id}')">Sim, cancelar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
 }
-async function myCancelDo(id){ await sb.from("agendamentos").update({status:"cancelado"}).eq("id",id); closeModal(); await myLoad(); }
+async function myCancelDo(id){ try{ await callCliente({action:"cancel",token:clienteToken,agendamento_id:id}); }catch(e){ alert(e.message||e); } closeModal(); await myLoad(); }
 function myReschedule(id){
   openModal(`<h3>Remarcar</h3><p>Escolha a nova data e hora:</p><label>Nova data</label><input type="date" id="rs-data"><label>Nova hora</label><input type="time" id="rs-hora" step="600"><p style="margin-top:14px"><button class="btn" onclick="myRescheduleDo('${id}')">Salvar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
 }
 async function myRescheduleDo(id){
   const d=$("rs-data").value, h=$("rs-hora").value; if(!d||!h) return;
-  const {error}=await sb.from("agendamentos").update({data:d,hora:h+":00",status:"pendente"}).eq("id",id);
-  if(error) return alert("Não foi possível remarcar: "+error.message);
+  try{ await callCliente({action:"reschedule",token:clienteToken,agendamento_id:id,data:d,hora:h}); }
+  catch(e){ return alert("Não foi possível remarcar: "+(e.message||e)); }
   closeModal(); await myLoad();
 }
 function myLogout(){
-  my={cliente:null,email:null,codeExp:0,timer:null}; clearInterval(my.timer);
+  clearInterval(my.timer); my={cliente:null,email:null,id:null,codeExp:0,timer:null}; clienteToken=null;
   ["my-id","my-code-in"].forEach(i=>$(i).value="");
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
@@ -529,6 +530,10 @@ async function callPainel(payload){
   const r = await fetch(PAINEL_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON},body:JSON.stringify(payload)});
   const data = await r.json().catch(()=>({ok:false,error:"Resposta inválida do servidor."}));
   return data;
+}
+/* Chama a Edge Function "painel" ja com usuario+senha da sessao da equipe. */
+async function callPainelStaff(action, extra){
+  return callPainel(Object.assign({action,usuario:staff.usuario,senha:staffPass}, extra||{}));
 }
 /* ================= FUNCIONÁRIOS ================= */
 let staff=null;
@@ -571,27 +576,32 @@ function staffLogout(){
   $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg");
 }
 async function staffLoadAgenda(){
-  const d=$("st-date").value; if(!d) return;
-  const {data,error}=await sb.from("agendamentos").select("*,clientes(nome_completo,telefone),procedimentos(nome)").eq("data",d).order("hora");
-  if(error){ $("st-agenda").innerHTML="<p>Não foi possível carregar a agenda.</p>"; return; }
-  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th><th>Ações</th></tr>${(data||[]).map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos neste dia.</td></tr>'}</table>`;
+  const d=$("st-date").value; if(!d||!staff) return;
+  const r=await callPainelStaff("agenda",{data:d});
+  if(!r.ok){ $("st-agenda").innerHTML="<p>Não foi possível carregar a agenda.</p>"; return; }
+  const data=r.agendamentos||[];
+  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos neste dia.</td></tr>'}</table>`;
 }
-async function staffSetStatus(id,status){ await sb.from("agendamentos").update({status}).eq("id",id); staffLoadAgenda(); }
+async function staffSetStatus(id,status){ const r=await callPainelStaff("set-status",{id,status}); if(!r.ok) alert(r.error||"Não foi possível atualizar."); staffLoadAgenda(); }
 async function staffWeek(){
-  const start=new Date($("st-date").value+"T12:00:00"); const end=new Date(start); end.setDate(end.getDate()+6);
-  const {data}=await sb.from("agendamentos").select("*,clientes(nome_completo),procedimentos(nome)").gte("data",isoDate(start)).lte("data",isoDate(end)).order("data").order("hora");
-  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th></tr>${(data||[]).map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos na semana.</td></tr>'}</table>`;
+  const inicio=$("st-date").value; if(!inicio||!staff) return;
+  const start=new Date(inicio+"T12:00:00"); const end=new Date(start); end.setDate(end.getDate()+6);
+  const r=await callPainelStaff("week",{inicio});
+  const data=r.ok?(r.agendamentos||[]):[];
+  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th></tr>${data.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos na semana.</td></tr>'}</table>`;
 }
 async function staffSearchClients(){
-  const q=$("st-search").value.trim().toLowerCase(); if(!q) return;
-  const {data}=await sb.from("clientes").select("*").or(`nome_completo.ilike.%${q}%,cpf.ilike.%${q}%,telefone.ilike.%${q}%,email.ilike.%${q}%`).limit(20);
-  $("st-clients").innerHTML=`<table><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th></tr>${(data||[]).map(c=>`<tr><td><a href="#" onclick="staffClientDetail('${c.id}');return false">${esc(c.nome_completo)}</a></td><td>${esc(c.cpf||"")}</td><td>${esc(c.telefone||"")}</td><td>${esc(c.email||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhum cliente encontrado.</td></tr>'}</table>`;
+  const q=$("st-search").value.trim().toLowerCase(); if(!q||!staff) return;
+  const r=await callPainelStaff("search-clients",{q});
+  const data=r.ok?(r.clientes||[]):[];
+  $("st-clients").innerHTML=`<table><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th></tr>${data.map(c=>`<tr><td><a href="#" onclick="staffClientDetail('${c.id}');return false">${esc(c.nome_completo)}</a></td><td>${esc(c.cpf||"")}</td><td>${esc(c.telefone||"")}</td><td>${esc(c.email||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhum cliente encontrado.</td></tr>'}</table>`;
 }
 async function staffClientDetail(id){
-  const {data:c}=await sb.from("clientes").select("*").eq("id",id).single();
+  const r=await callPainelStaff("client-detail",{id});
+  if(!r.ok){ $("st-client-detail").innerHTML="<p>"+esc(r.error||"Cliente não encontrado.")+"</p>"; return; }
+  const c=r.cliente, ag=r.agendamentos||[];
   const cut=new Date(); cut.setMonth(cut.getMonth()-24);
-  const {data:ag}=await sb.from("agendamentos").select("*,procedimentos(nome)").eq("cliente_id",id).order("data",{ascending:false});
-  const hist=(ag||[]).filter(a=>new Date(a.data)>=cut);
+  const hist=ag.filter(a=>new Date(a.data)>=cut);
   $("st-client-detail").innerHTML=`<div class="panel"><h3>${esc(c.nome_completo)}</h3><p>CPF: ${esc(c.cpf||"")} · Nasc.: ${esc(c.data_nascimento||"")} · Tel.: ${esc(c.telefone||"")} · E-mail: ${esc(c.email||"")}</p><h3>Histórico (últimos 24 meses) — ${hist.length} atendimento(s)</h3><table><tr><th>Data</th><th>Procedimento</th><th>Status</th></tr>${hist.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="3">Sem atendimentos nos últimos 24 meses.</td></tr>'}</table></div>`;
 }
 async function staffLoadProcs(){
@@ -600,17 +610,22 @@ async function staffLoadProcs(){
 }
 async function staffEditProc(id,field,value){
   if(String(id).startsWith("fb")) return alert("Procedimento da lista padrão — edite no banco para alterar.");
-  const patch={}; patch[field]= field==="preco" ? Number(value) : value;
-  await sb.from("procedimentos").update(patch).eq("id",id); staffLoadProcs();
+  const r=await callPainelStaff("procs-edit",{id,field,value:field==="preco"?Number(value):value});
+  if(!r.ok) alert(r.error||"Não foi possível editar o procedimento.");
+  staffLoadProcs();
 }
 async function staffLoadBlocks(){
-  const {data}=await sb.from("bloqueios").select("*").order("data",{ascending:false}).limit(20);
-  $("st-blocks").innerHTML=`<table><tr><th>Data</th><th>Horário</th><th>Motivo</th></tr>${(data||[]).map(b=>`<tr><td>${new Date(b.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(b.hora_inicio).slice(0,5)}–${String(b.hora_fim).slice(0,5)}</td><td>${esc(b.motivo||"")}</td></tr>`).join("")||'<tr><td colspan="3">Nenhum bloqueio.</td></tr>'}</table>`;
+  if(!staff) return; // bloqueios so aparecem depois do login da equipe
+  const r=await callPainelStaff("blocks-list");
+  const data=r.ok?(r.bloqueios||[]):[];
+  $("st-blocks").innerHTML=`<table><tr><th>Data</th><th>Horário</th><th>Motivo</th></tr>${data.map(b=>`<tr><td>${new Date(b.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(b.hora_inicio).slice(0,5)}–${String(b.hora_fim).slice(0,5)}</td><td>${esc(b.motivo||"")}</td></tr>`).join("")||'<tr><td colspan="3">Nenhum bloqueio.</td></tr>'}</table>`;
 }
 async function staffAddBlock(){
   const d=$("bl-data").value, ini=$("bl-ini").value, fim=$("bl-fim").value, mot=$("bl-motivo").value;
   if(!d||!ini||!fim) return alert("Preencha data, início e fim.");
-  await sb.from("bloqueios").insert({data:d,hora_inicio:ini+":00",hora_fim:fim+":00",motivo:mot||null}); staffLoadBlocks();
+  const r=await callPainelStaff("block-add",{data:d,hora_inicio:ini+":00",hora_fim:fim+":00",motivo:mot||null});
+  if(!r.ok) return alert(r.error||"Não foi possível adicionar o bloqueio.");
+  staffLoadBlocks();
 }
 async function staffLoadUsers(){
   if(!staff||staff.papel!=="admin") return;
@@ -634,11 +649,8 @@ function wipeStep2(){
 }
 async function wipeDo(){
   const pass=$("wipe-pass").value;
-  const ver=await callPainel({action:"verify",usuario:staff.usuario,senha:pass});
-  if(!ver.ok) return showMsg("wipe-msg","Senha incorreta — a base não foi apagada.","err");
-  const e1=await sb.from("agendamentos").delete().neq("id","00000000-0000-0000-0000-000000000000");
-  const e2=await sb.from("clientes").delete().neq("id","00000000-0000-0000-0000-000000000000");
-  if(e1.error||e2.error) return showMsg("wipe-msg","Não foi possível zerar: "+((e1.error||e2.error).message)+".","err");
+  const r=await callPainel({action:"wipe",usuario:staff.usuario,senha:pass});
+  if(!r.ok) return showMsg("wipe-msg", r.error || "Não foi possível zerar — a base não foi apagada.","err");
   closeModal(); openModal(`<h3>Base zerada</h3><p>Clientes e agendamentos foram apagados. Procedimentos, configurações e funcionários foram mantidos.</p><p style="margin-top:14px"><button class="btn" onclick="closeModal()">OK</button></p>`);
 }
 </script>
