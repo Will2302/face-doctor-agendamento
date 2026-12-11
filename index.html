@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Facial Doctor — Agendamento</title>
-<meta name="description" content="Agende seu procedimento facial na Facial Doctor — Centro, São Paulo.">
+<title>Facial Doctor | Botox e Harmonização Facial em São Paulo</title>
+<meta name="description" content="Toxina botulínica, preenchimento, harmonização facial e limpeza de pele em São Paulo. Agende online na Facial Doctor, sem precisar ligar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 <style>
 :root{--rose:#9d5c6e;--rose-d:#9d5c6e;--nude:#f9e8e4;--sage:#7d8b74;--gold:#b98d4f;--ink:#3d2c2c;--muted:#8a6f6f;--bg:#faf5f1;--card:#fff;--line:#eadbd2;--ok:#4c7a57;--err:#b3402e;--rose-soft:#f9e8e4;--footer-bg:#f6ece5;--halo:#f3d9cf;--font-display:'Playfair Display',Georgia,serif;--font-sans:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -144,7 +143,6 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
       <button data-nav="procedimentos">Procedimentos</button>
       <button data-nav="agendar">Agendar</button>
       <button data-nav="meus">Meus agendamentos</button>
-      <button data-nav="funcionarios">Funcionários</button>
     </nav>
   </div>
 </header>
@@ -171,7 +169,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Agendamento online</h3><p>Escolha o procedimento, a data e o horário em poucos passos, sem ligar.</p></div>
   </div>
   <h2 class="section-title">Procedimentos em destaque</h2>
-  <p class="section-sub">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — todos com 90 minutos de duração.</p>
+  <p class="section-sub">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — reservamos 90 min para avaliação e atendimento.</p>
   <div id="home-featured" class="cards proc-grid"></div>
   <p style="text-align:center;margin-top:16px"><a class="link-accent" href="#" onclick="go('procedimentos');return false">Ver todos os 28 procedimentos</a></p>
   <h2 class="section-title">Quem já cuidou do rosto aqui</h2>
@@ -180,6 +178,11 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="testi-card"><div class="testi-stars">★★★★★</div><p>“A equipe explica tudo com calma e o agendamento online facilita muito a vida.”</p><p class="testi-name">Fernanda L.</p></div>
     <div class="testi-card"><div class="testi-stars">★★★★★</div><p>“Volto sempre. O cuidado com cada detalhe faz toda a diferença.”</p><p class="testi-name">Patrícia M.</p></div>
   </div>
+  <h2 class="section-title">Perguntas frequentes</h2>
+  <div class="panel" style="margin-bottom:12px"><h3>Dói?</h3><p style="color:var(--muted);font-size:14px">A maioria dos procedimentos é bem tolerada. Quando necessário, usamos anestésico tópico para o seu conforto, e tudo é explicado antes de começar.</p></div>
+  <div class="panel" style="margin-bottom:12px"><h3>Quanto tempo dura o efeito?</h3><p style="color:var(--muted);font-size:14px">Depende do procedimento: toxina botulínica costuma durar de 3 a 6 meses, preenchimentos de 12 a 18 meses. Na avaliação, explicamos a duração esperada para o seu caso.</p></div>
+  <div class="panel" style="margin-bottom:12px"><h3>Preciso de avaliação antes?</h3><p style="color:var(--muted);font-size:14px">Sim. Reservamos 90 min para avaliação e atendimento: primeiro avaliamos seu rosto e só então indicamos o procedimento ideal, com o valor final confirmado na hora.</p></div>
+  <div class="panel" style="margin-bottom:12px"><h3>Posso cancelar ou remarcar?</h3><p style="color:var(--muted);font-size:14px">Pode, em Meus agendamentos, até 24 horas antes do horário marcado, sem custo.</p></div>
   <div class="contact-card">
     <h2>Contato e horário de atendimento</h2>
     <div class="contact-grid">
@@ -191,7 +194,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <!-- ============ PROCEDIMENTOS ============ -->
 <section id="view-procedimentos" class="view">
   <h2 style="color:var(--rose-d)">Procedimentos</h2>
-  <p style="color:var(--muted)">Todos os procedimentos têm duração de 90 minutos. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
+  <p style="color:var(--muted)">Reservamos 90 min para avaliação e atendimento em cada procedimento. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
   <div id="proc-status" class="msg info show">Carregando procedimentos…</div>
   <div id="proc-grid" class="cards proc-grid"></div>
 </section>
@@ -238,7 +241,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   </div>
 </section>
 </main>
-<footer><div class="foot-brand">Facial Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Exemplo, 1000 · Sala 101 · Centro · São Paulo/SP · CEP 01000-000<br>WhatsApp (11) 90000-0000 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
+<footer><div class="foot-brand">Facial Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Exemplo, 1000 · Sala 101 · Centro · São Paulo/SP · CEP 01000-000<br>WhatsApp (11) 90000-0000 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h<br><a href="#" onclick="go('funcionarios');return false" style="color:var(--muted);font-size:12px">Área da equipe</a></footer>
 <!-- modal genérico -->
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <script>
@@ -278,8 +281,8 @@ async function loadProcedures(){
     if(error) throw error;
     PROCEDURES = data && data.length ? data : FALLBACK_PROCS;
     if(data && data.length) $("proc-status").className="msg";
-    else showMsg("proc-status","Banco ainda sem procedimentos — exibindo lista padrão. Rode o grants.sql no Supabase se a leitura falhar.","info");
-  }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não foi possível ler o banco agora — exibindo lista padrão. Verifique o grants.sql no Supabase.","err"); }
+    else showMsg("proc-status","Não conseguimos carregar a lista completa agora. Chame no WhatsApp que te ajudamos.","info");
+  }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não conseguimos carregar a lista completa agora. Chame no WhatsApp que te ajudamos.","err"); }
   $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
   $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Escolher</button></div>`).join("");
   const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
@@ -433,7 +436,7 @@ async function bkConfirm(){
     const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
     bkStep(4);
-  }catch(e){ showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e)+". Confira a conexão e o grants.sql no Supabase.","err"); }
+  }catch(e){ showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e)+". Confira sua conexão e tente de novo.","err"); }
 }
 function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,codeSent:false}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
 </script>
@@ -521,21 +524,27 @@ function myLogout(){
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
 }
+const PAINEL_URL = "https://evbrdwfiagqhftqogvff.supabase.co/functions/v1/painel";
+async function callPainel(payload){
+  const r = await fetch(PAINEL_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON},body:JSON.stringify(payload)});
+  const data = await r.json().catch(()=>({ok:false,error:"Resposta inválida do servidor."}));
+  return data;
+}
 /* ================= FUNCIONÁRIOS ================= */
 let staff=null;
+let staffPass=null; // fica só na memória da sessão, para ações de admin no servidor
 async function staffLogin(){
   const user=$("st-user").value.trim(), pass=$("st-pass").value; hideMsg("st-msg");
   if(!user||!pass) return showMsg("st-msg","Digite usuário e senha.","err");
   try{
-    const {data,error}=await sb.from("funcionarios").select("*").eq("usuario",user).maybeSingle();
-    if(error) throw error;
-    if(!data) return showMsg("st-msg","Usuário ou senha incorretos.","err");
-    if(!bcrypt.compareSync(pass, data.senha_hash)) return showMsg("st-msg","Usuário ou senha incorretos.","err");
-    staff=data;
+    const data=await callPainel({action:"login",usuario:user,senha:pass});
+    if(!data.ok) return showMsg("st-msg",data.error||"Usuário ou senha incorretos.","err");
+    staff={usuario:data.usuario,papel:data.papel,precisa_trocar_senha:data.precisa_trocar_senha};
+    staffPass=pass;
     $("st-login").classList.add("hidden");
     if(data.precisa_trocar_senha){ $("st-new-user").value=data.usuario; $("st-change").classList.remove("hidden"); }
     else staffEnter();
-  }catch(e){ showMsg("st-msg","Não foi possível entrar: "+(e.message||e)+". Verifique o grants.sql (a tabela funcionarios precisa de SELECT para anon).","err"); }
+  }catch(e){ showMsg("st-msg","Não foi possível entrar agora. Tente de novo em instantes.","err"); }
 }
 function staffEnter(){
   $("st-change").classList.add("hidden"); $("st-area").classList.remove("hidden");
@@ -553,13 +562,12 @@ async function staffChangePassword(){
   const nu=$("st-new-user").value.trim(), p1=$("st-new-pass").value, p2=$("st-new-pass2").value;
   if(!p1||p1.length<4) return showMsg("st-change-msg","A nova senha precisa ter ao menos 4 caracteres.","err");
   if(p1!==p2) return showMsg("st-change-msg","As senhas não conferem.","err");
-  const hash=bcrypt.hashSync(p1,10);
-  const {error}=await sb.from("funcionarios").update({usuario:nu||staff.usuario,senha_hash:hash,precisa_trocar_senha:false}).eq("id",staff.id);
-  if(error) return showMsg("st-change-msg","Não foi possível salvar: "+error.message,"err");
-  staff.usuario=nu||staff.usuario; staff.precisa_trocar_senha=false; staffEnter();
+  const data=await callPainel({action:"change-password",usuario:staff.usuario,senha:staffPass,nova_senha:p1,novo_usuario:nu||staff.usuario});
+  if(!data.ok) return showMsg("st-change-msg",data.error||"Não foi possível salvar.","err");
+  staff.usuario=data.usuario; staffPass=p1; staff.precisa_trocar_senha=false; staffEnter();
 }
 function staffLogout(){
-  staff=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
+  staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
   $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg");
 }
 async function staffLoadAgenda(){
@@ -606,15 +614,15 @@ async function staffAddBlock(){
 }
 async function staffLoadUsers(){
   if(!staff||staff.papel!=="admin") return;
-  const {data}=await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha").order("usuario");
-  $("st-users").innerHTML=`<table><tr><th>Usuário</th><th>Papel</th><th>Trocar senha?</th></tr>${(data||[]).map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.papel)}</td><td>${u.precisa_trocar_senha?"Sim":"Não"}</td></tr>`).join("")}</table>`;
+  const data=await callPainel({action:"list-users",usuario:staff.usuario,senha:staffPass});
+  const users=data.ok?data.users:[];
+  $("st-users").innerHTML=`<table><tr><th>Usuário</th><th>Papel</th><th>Trocar senha?</th></tr>${users.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.papel)}</td><td>${u.precisa_trocar_senha?"Sim":"Não"}</td></tr>`).join("")}</table>`;
 }
 async function staffAddUser(){
   const u=$("nu-user").value.trim(), role=$("nu-role").value, p=$("nu-pass").value||"1234";
   if(!u) return alert("Digite o usuário.");
-  const hash=bcrypt.hashSync(p,10);
-  const {error}=await sb.from("funcionarios").insert({usuario:u,senha_hash:hash,papel:role,precisa_trocar_senha:true});
-  if(error) return alert("Não foi possível criar: "+error.message);
+  const data=await callPainel({action:"add-user",usuario:staff.usuario,senha:staffPass,novo_usuario:u,papel:role,senha_inicial:p});
+  if(!data.ok) return alert(data.error||"Não foi possível criar.");
   staffLoadUsers();
 }
 /* ---- Zerar base: só ADMIN, em etapas, com a senha do usuário logado ---- */
@@ -626,10 +634,11 @@ function wipeStep2(){
 }
 async function wipeDo(){
   const pass=$("wipe-pass").value;
-  if(!bcrypt.compareSync(pass, staff.senha_hash)) return showMsg("wipe-msg","Senha incorreta — a base não foi apagada.","err");
+  const ver=await callPainel({action:"verify",usuario:staff.usuario,senha:pass});
+  if(!ver.ok) return showMsg("wipe-msg","Senha incorreta — a base não foi apagada.","err");
   const e1=await sb.from("agendamentos").delete().neq("id","00000000-0000-0000-0000-000000000000");
   const e2=await sb.from("clientes").delete().neq("id","00000000-0000-0000-0000-000000000000");
-  if(e1.error||e2.error) return showMsg("wipe-msg","Não foi possível zerar: "+((e1.error||e2.error).message)+" — verifique as políticas DELETE no grants.sql.","err");
+  if(e1.error||e2.error) return showMsg("wipe-msg","Não foi possível zerar: "+((e1.error||e2.error).message)+".","err");
   closeModal(); openModal(`<h3>Base zerada</h3><p>Clientes e agendamentos foram apagados. Procedimentos, configurações e funcionários foram mantidos.</p><p style="margin-top:14px"><button class="btn" onclick="closeModal()">OK</button></p>`);
 }
 </script>
