@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Doctor — Agendamento</title>
+<meta name="description" content="Agende seu procedimento facial na Face Doctor — Shopping Ibirapuera, Piso Campo Belo, São Paulo.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+<style>
+:root{--rose:#c98a7d;--rose-d:#a96a5e;--nude:#f7ece7;--sage:#8a9b8e;--gold:#c9a86a;--ink:#3d2c28;--muted:#8a7a74;--bg:#fdf9f7;--card:#fff;--line:#ead9d3;--ok:#4c7a57;--err:#b3402e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.55}
+body,input,select,textarea,button{font-family:inherit}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.topbar{max-width:1080px;margin:0 auto;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.brand{text-align:center;flex:1}
+.brand h1{font-size:clamp(22px,4vw,30px);letter-spacing:.18em;color:var(--rose-d)}
+.brand p{font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase}
+nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+nav button{background:none;border:0;padding:9px 12px;cursor:pointer;font-size:14px;color:var(--ink);border-radius:20px}
+nav button:hover,nav button.active{background:var(--nude);color:var(--rose-d)}
+main{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
+section.view{display:none}
+section.view.active{display:block}
+.hero{text-align:center;padding:34px 12px 26px;background:linear-gradient(180deg,var(--nude),#fff);border:1px solid var(--line);border-radius:18px}
+.hero h2{font-size:clamp(24px,4.5vw,38px);color:var(--rose-d);margin-bottom:8px}
+.hero p{color:var(--muted);max-width:640px;margin:0 auto 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.chip{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:13px}
+.btn{display:inline-block;background:var(--rose);color:#fff;border:0;border-radius:24px;padding:12px 26px;font-size:15px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--rose-d)}
+.btn.ghost{background:#fff;color:var(--rose-d);border:1px solid var(--rose)}
+.btn.small{padding:8px 16px;font-size:13px}
+.btn.danger{background:var(--err)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:17px;margin-bottom:4px}
+.card .price{color:var(--rose-d);font-weight:bold;font-size:17px;margin:6px 0}
+.card .dur{color:var(--muted);font-size:13px}
+.card p.desc{font-size:13.5px;color:var(--muted);min-height:38px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.panel h2{margin-bottom:6px;color:var(--rose-d)}
+.panel h3{margin:16px 0 8px;color:var(--rose-d)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--rose);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.steps{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.step{flex:1;min-width:110px;text-align:center;font-size:12px;padding:8px 4px;border-radius:20px;background:var(--nude);color:var(--muted)}
+.step.on{background:var(--rose);color:#fff}
+.msg{padding:11px 14px;border-radius:10px;margin:12px 0;font-size:14px;display:none}
+.msg.show{display:block}
+.msg.ok{background:#e8f3ea;color:var(--ok)}
+.msg.err{background:#fbe9e6;color:var(--err)}
+.msg.info{background:var(--nude);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.cal-day{border:1px solid var(--line);border-radius:10px;padding:9px 4px;text-align:center;cursor:pointer;background:#fff;font-size:13px}
+.cal-day:hover{border-color:var(--rose)}
+.cal-day.sel{background:var(--rose);color:#fff}
+.cal-day.off{opacity:.35;cursor:not-allowed}
+.cal-day small{display:block;font-size:10px;color:var(--muted)}
+.cal-day.sel small{color:#fff}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.time{border:1px solid var(--line);border-radius:20px;padding:8px 14px;cursor:pointer;background:#fff;font-size:14px}
+.time.sel{background:var(--rose);color:#fff;border-color:var(--rose)}
+.time.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.codebox{font-size:30px;letter-spacing:.4em;text-align:center;font-weight:bold;color:var(--rose-d);background:var(--nude);border:1px dashed var(--rose);border-radius:12px;padding:12px;margin:12px 0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px;border-top:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:24px;max-width:460px;width:100%}
+.modal h3{margin-bottom:8px}
+.tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:12px;background:var(--nude);color:var(--rose-d)}
+.tag.st-confirmado{background:#e8f3ea;color:var(--ok)}
+.tag.st-cancelado{background:#fbe9e6;color:var(--err)}
+.tag.st-concluido{background:#eef2f7;color:#44546a}
+.badge-warn{background:#fdf3d7;color:#8a6d1a;border:1px solid #e8d48a;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand"><h1>FACE DOCTOR</h1><p>Botox &amp; Rejuvenescimento Facial</p></div>
+    <nav>
+      <button data-nav="home" class="active">Início</button>
+      <button data-nav="procedimentos">Procedimentos</button>
+      <button data-nav="agendar">Agendar</button>
+      <button data-nav="meus">Meus agendamentos</button>
+      <button data-nav="funcionarios">Funcionários</button>
+    </nav>
+  </div>
+</header>
+<main>
+<!-- ============ HOME ============ -->
+<section id="view-home" class="view active">
+  <div class="hero">
+    <h2>Realce a sua beleza natural</h2>
+    <p>Procedimentos faciais com segurança, técnica e cuidado. Agende online em poucos passos — sem precisar ligar.</p>
+    <div class="chips">
+      <span class="chip">📍 Av. Ibirapuera, 3103 — Piso Campo Belo, Shopping Ibirapuera</span>
+      <span class="chip">🕐 Seg–Sáb 10h–22h · Dom 14h–20h</span>
+      <span class="chip">📱 (11) 99381-4073</span>
+    </div>
+    <button class="btn" onclick="go('agendar')">Agendar agora</button>
+    <a class="btn ghost" href="https://wa.me/5511993814073?text=Ol%C3%A1!%20Quero%20agendar%20um%20procedimento%20na%20Face%20Doctor." target="_blank" rel="noopener">Falar no WhatsApp</a>
+  </div>
+  <div class="panel"><h2>Procedimentos em destaque</h2><p style="color:var(--muted)">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — todos com 90 minutos de duração.</p>
+  <button class="btn small" onclick="go('procedimentos')">Ver todos os procedimentos</button></div>
+</section>
+<!-- ============ PROCEDIMENTOS ============ -->
+<section id="view-procedimentos" class="view">
+  <h2 style="color:var(--rose-d)">Procedimentos</h2>
+  <p style="color:var(--muted)">Todos os procedimentos têm duração de 90 minutos. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
+  <div id="proc-status" class="msg info show">Carregando procedimentos…</div>
+  <div id="proc-grid" class="cards"></div>
+</section>
+<!-- ============ AGENDAR ============ -->
+<section id="view-agendar" class="view">
+  <h2 style="color:var(--rose-d)">Agendamento</h2>
+  <div class="steps"><div class="step on" id="st1">1 · Procedimento</div><div class="step" id="st2">2 · Data e horário</div><div class="step" id="st3">3 · Seus dados</div><div class="step" id="st4">4 · Confirmação</div></div>
+  <div id="bk-msg" class="msg"></div>
+  <div id="bk-step1" class="panel"><h3>Escolha o procedimento</h3><div id="bk-procs" class="cards"></div></div>
+  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h. Domingos liberados.</p><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
+  <div id="bk-step3" class="panel hidden"><h3>Seus dados</h3>
+    <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
+    <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
+    <div class="row"><div><label>E-mail *</label><input id="c-email" type="email" autocomplete="email"></div><div><label>Observações (alergias, gestação etc.)</label><input id="c-obs"></div></div>
+    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD).</label>
+    <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código (simulação)</button></div>
+    <div id="bk-code-area" class="hidden"><div class="codebox" id="bk-code-show"></div><p style="font-size:13px;color:var(--muted)">SIMULAÇÃO — em um sistema real este código chegaria por SMS ou e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
+    <div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(2)">Voltar</button> <button class="btn" onclick="bkConfirm()">Confirmar agendamento</button></div></div>
+  <div id="bk-step4" class="panel hidden"><h3>Agendamento recebido! 🎉</h3><div id="bk-summary"></div><p style="margin-top:12px">Você receberá a confirmação no WhatsApp. Para remarcar ou cancelar, use <b>Meus agendamentos</b>.</p><button class="btn" id="bk-wa" target="_blank">Confirmar no WhatsApp</button> <button class="btn ghost" onclick="bkReset()">Fazer outro agendamento</button></div>
+</section>
+<!-- ============ MEUS AGENDAMENTOS ============ -->
+<section id="view-meus" class="view">
+  <h2 style="color:var(--rose-d)">Meus agendamentos</h2>
+  <div id="my-login" class="panel"><h3>Entrar</h3><p style="color:var(--muted);font-size:14px">Digite seu e-mail ou CPF. Enviaremos um código de validação de 6 dígitos (simulação por enquanto).</p>
+    <label>E-mail ou CPF *</label><input id="my-id" placeholder="e-mail ou CPF">
+    <div id="my-code-area" class="hidden"><div class="codebox" id="my-code-show"></div><p style="font-size:13px;color:var(--muted)">SIMULAÇÃO — em um sistema real este código chegaria por SMS ou e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
+    <div id="my-msg" class="msg"></div>
+    <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
+  <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div><button class="btn ghost" onclick="myLogout()">Sair</button></div>
+</section>
+<!-- ============ FUNCIONÁRIOS ============ -->
+<section id="view-funcionarios" class="view">
+  <h2 style="color:var(--rose-d)">Área de funcionários</h2>
+  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;color:var(--muted);margin-top:10px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
+  <div id="st-change" class="panel hidden"><h3>Troca de senha obrigatória</h3><p style="color:var(--muted)">Por segurança, altere sua senha (e, se desejar, seu usuário) antes de continuar.</p><label>Novo usuário</label><input id="st-new-user"><label>Nova senha *</label><input id="st-new-pass" type="password"><label>Confirmar nova senha *</label><input id="st-new-pass2" type="password"><div id="st-change-msg" class="msg"></div><button class="btn" onclick="staffChangePassword()">Salvar e continuar</button></div>
+  <div id="st-area" class="hidden">
+    <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
+    <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
+    <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
+    <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
+    <div class="panel"><h3>Horários bloqueados</h3><div class="row"><div><label>Data</label><input id="bl-data" type="date"></div><div><label>Motivo</label><input id="bl-motivo" placeholder="Ex.: Feriado"></div></div><div class="row"><div><label>Início</label><input id="bl-ini" type="time" value="10:00"></div><div><label>Fim</label><input id="bl-fim" type="time" value="22:00"></div></div><button class="btn small" onclick="staffAddBlock()">Adicionar bloqueio</button><div id="st-blocks"></div></div>
+    <div class="panel" id="st-users-panel"><h3>Usuários</h3><div id="st-users"></div><div class="row"><div><label>Novo usuário</label><input id="nu-user"></div><div><label>Papel</label><select id="nu-role"><option value="funcionario">Funcionário</option><option value="admin">Admin</option></select></div></div><label>Nova senha (inicial 1234 se vazio)</label><input id="nu-pass" type="password" placeholder="1234"><button class="btn small" onclick="staffAddUser()">Adicionar usuário</button></div>
+    <div class="panel" id="st-danger" style="border-color:#e5b6ae"><h3>Zona de perigo</h3><p style="font-size:14px">Zerar a base apaga <b>todos os clientes e agendamentos</b>. Procedimentos, configurações e funcionários são mantidos. Somente o super usuário <b>ADMIN</b> pode fazer isso.</p><div id="st-wipe-area"></div></div>
+  </div>
+</section>
+</main>
+<footer>Face Doctor — Av. Ibirapuera, 3103 · Piso Campo Belo · Shopping Ibirapuera · São Paulo/SP · CEP 04029-200<br>WhatsApp (11) 99381-4073 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
+<!-- modal genérico -->
+<div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
+<script>
+/* ================= CONFIG ================= */
+const SUPABASE_URL = "https://evbrdwfiagqhftqogvff.supabase.co";
+const SUPABASE_ANON = "sb_publishable_JgM7SW5cBpG36hBLjChbKg_3b8QBPWQ";
+const WHATS = "5511993814073";
+const DUR = 90, GAP = 10; // minutos
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const BRL = v => "R$ " + Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showMsg(id, txt, kind){ const el=$(id); el.textContent=txt; el.className="msg show "+(kind||"info"); }
+function hideMsg(id){ $(id).className="msg"; }
+function go(view){ document.querySelectorAll("section.view").forEach(s=>s.classList.remove("active")); $("view-"+view).classList.add("active"); document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.nav===view)); window.scrollTo({top:0}); if(view==="procedimentos") loadProcedures(); if(view==="funcionarios") staffLoadBlocks(); }
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
+function openModal(html){ $("modal-box").innerHTML=html; $("modal").classList.add("show"); }
+function closeModal(){ $("modal").classList.remove("show"); }
+$("modal").addEventListener("click", e=>{ if(e.target.id==="modal") closeModal(); });
+/* ================= PROCEDIMENTOS (fallback embutido) ================= */
+const FALLBACK_PROCS = [
+["Toxina Botulínica (Botox)",1499],["Preenchimento com ácido hialurônico",1999],["Rinomodelação",2499],["Bioestimulador de Colágeno",1899],["Harmonização Facial",2999],["Lavieen",1599],["Limpeza de Pele",899],["Hidra Lips",999],["Microagulhamento",1299],["Lipo de Papada (Biometil)",2199],["Peeling",899],["Clareamento de Melasma (Biometil)",1799],["Redução de Cicatriz de Acne",1699],["Remoção de Ácido Hialurônico (Hialuronidase)",1499],["Fios em PDO Espiculado",2599],["Fios em PDO Filler",2599],["Fox Eyes (Toxina)",1999],["Skinbooster (Biometil)",1599],["Estruturação da Pele (F1 Biometil)",1899],["Emagrecimento Facial (Biometil)",1999],["Bioestimulador Elleva",2199],["Bioestimulador Diamond",2199],["Bioestimulador Elansé",2199],["Bioestimulador Radiesse Facial",2299],["Bioestimulador Sculptra Facial",2299],["Bioestimulador Hidroxiapatita (Biometil)",2199],["Fios de Sustentação",2599],["Peptídeo Botulínico",1799]
+].map(([nome,preco],i)=>({id:"fb"+i,nome,preco,duracao_min:90,ativo:true,descricao:""}));
+let PROCEDURES = [];
+async function loadProcedures(){
+  try{
+    const {data,error} = await sb.from("procedimentos").select("*").eq("ativo",true).order("nome");
+    if(error) throw error;
+    PROCEDURES = data && data.length ? data : FALLBACK_PROCS;
+    if(data && data.length) $("proc-status").className="msg";
+    else showMsg("proc-status","Banco ainda sem procedimentos — exibindo lista padrão. Rode o grants.sql no Supabase se a leitura falhar.","info");
+  }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não foi possível ler o banco agora — exibindo lista padrão. Verifique o grants.sql no Supabase.","err"); }
+  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
+  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Escolher</button></div>`).join("");
+}
+loadProcedures();
+/* ================= MÁSCARAS / CPF ================= */
+function maskCPF(v){ v=v.replace(/\D/g,"").slice(0,11); return v.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2"); }
+function maskTel(v){ v=v.replace(/\D/g,"").slice(0,11); if(v.length>6) return v.replace(/(\d{2})(\d{5})(\d{0,4})/,"($1) $2-$3"); if(v.length>2) return v.replace(/(\d{2})(\d{0,5})/,"($1) $2"); return v; }
+$("c-cpf").addEventListener("input",e=>{ e.target.value=maskCPF(e.target.value); });
+$("c-tel").addEventListener("input",e=>{ e.target.value=maskTel(e.target.value); });
+$("c-cpf").addEventListener("blur",()=>bkAutofill());
+$("c-email").addEventListener("blur",()=>bkAutofill());
+function validCPF(c){ c=c.replace(/\D/g,""); if(c.length!==11||/^(\d)\1+$/.test(c)) return false; let s=0; for(let i=0;i<9;i++) s+=+c[i]*(10-i); let d=11-(s%11); if(d>=10)d=0; if(d!==+c[9]) return false; s=0; for(let i=0;i<10;i++) s+=+c[i]*(11-i); d=11-(s%11); if(d>=10)d=0; return d===+c[10]; }
+const onlyDigits = s => (s||"").replace(/\D/g,"");
+/* ================= AGENDAMENTO ================= */
+let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, code:null, codeExp:0, codeTries:0};
+function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); renderCalendar(); }
+function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); }
+function hoursFor(date){ const dow=date.getDay(); return dow===0 ? {open:14*60, close:20*60} : {open:10*60, close:22*60}; } // 0=domingo
+function fmtDate(d){ return d.toLocaleDateString("pt-BR"); }
+function isoDate(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function minToStr(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+let calDays=[];
+function renderCalendar(){
+  const cal=$("bk-cal"); cal.innerHTML=""; calDays=[];
+  const today=new Date(); today.setHours(0,0,0,0);
+  for(let i=0;i<21;i++){ const d=new Date(today); d.setDate(d.getDate()+i); calDays.push(d);
+    const el=document.createElement("div"); el.className="cal-day"; el.innerHTML=`<b>${d.getDate()}</b><small>${["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]} · ${d.toLocaleDateString("pt-BR",{month:"short"})}</small>`;
+    el.onclick=()=>{ document.querySelectorAll(".cal-day").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.date=d; renderTimes(); };
+    cal.appendChild(el); }
+  $("bk-times").innerHTML="<p style='color:var(--muted)'>Escolha uma data para ver os horários.</p>";
+}
+async function renderTimes(){
+  const box=$("bk-times"); box.innerHTML="Carregando horários…"; $("bk-to3").disabled=true; bk.time=null;
+  const {open,close}=hoursFor(bk.date); const dateStr=isoDate(bk.date);
+  let busy=[];
+  try{
+    const {data:ag}=await sb.from("agendamentos").select("hora").eq("data",dateStr).not("status","eq","cancelado");
+    (ag||[]).forEach(a=>{ const [h,m]=a.hora.split(":").map(Number); busy.push([h*60+m, h*60+m+DUR]); });
+    const {data:bl}=await sb.from("bloqueios").select("hora_inicio,hora_fim").eq("data",dateStr);
+    (bl||[]).forEach(b=>{ const [h1,m1]=b.hora_inicio.split(":").map(Number); const [h2,m2]=b.hora_fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
+  }catch(e){ /* sem banco: mostra todos os horários */ }
+  box.innerHTML="";
+  for(let t=open; t+DUR<=close; t+=GAP){
+    const end=t+DUR+GAP; const clash=busy.some(([s,e])=> t<e && end>s);
+    const el=document.createElement("button"); el.className="time"+(clash?" off":""); el.textContent=minToStr(t); el.disabled=clash;
+    el.onclick=()=>{ document.querySelectorAll(".time").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.time=minToStr(t); $("bk-to3").disabled=false; };
+    box.appendChild(el);
+  }
+}
+async function bkAutofill(){
+  const cpf=onlyDigits($("c-cpf").value), email=$("c-email").value.trim().toLowerCase();
+  if(cpf.length!==11 && !email) return;
+  try{
+    let q=sb.from("clientes").select("*").limit(1);
+    if(cpf.length===11) q=q.eq("cpf",cpf); else q=q.eq("email",email);
+    const {data}=await q.maybeSingle();
+    if(data){ bk.cliente=data; if(!$("c-nome").value)$("c-nome").value=data.nome_completo||""; if(!$("c-tel").value)$("c-tel").value=data.telefone||""; if(!$("c-nasc").value&&data.data_nascimento)$("c-nasc").value=data.data_nascimento; if(!$("c-email").value)$("c-email").value=data.email||""; bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); showMsg("bk-msg","Que bom te ver de novo! Valide com o código para confirmar o agendamento.","ok"); }
+  }catch(e){}
+}
+function bkRequestCode(){
+  bk.code=String(Math.floor(100000+Math.random()*900000)); bk.codeExp=Date.now()+10*60*1000; bk.codeTries=0;
+  $("bk-code-show").textContent=bk.code; $("bk-code-area").classList.remove("hidden");
+}
+async function bkConfirm(){
+  hideMsg("bk-msg");
+  if(!bk.proc||!bk.date||!bk.time) return showMsg("bk-msg","Escolha procedimento, data e horário.","err");
+  const nome=$("c-nome").value.trim(), cpf=onlyDigits($("c-cpf").value), nasc=$("c-nasc").value, tel=$("c-tel").value.trim(), email=$("c-email").value.trim().toLowerCase(), obs=$("c-obs").value.trim();
+  if(!nome||!validCPF(cpf)||!nasc||!tel||!email) return showMsg("bk-msg","Confira os dados: nome, CPF válido, nascimento, telefone e e-mail são obrigatórios.","err");
+  if(!$("c-lgpd").checked) return showMsg("bk-msg","É preciso autorizar o uso dos dados (LGPD).","err");
+  if(bk.needsCode){
+    if(!bk.code) return showMsg("bk-msg","Clique em “Enviar código” e digite o código de 6 dígitos.","err");
+    if(Date.now()>bk.codeExp) return showMsg("bk-msg","O código expirou. Peça um novo código.","err");
+    if($("bk-code-in").value.trim()!==bk.code){ bk.codeTries++; if(bk.codeTries>=3) return showMsg("bk-msg","Muitas tentativas. Peça um novo código.","err"); return showMsg("bk-msg",`Código incorreto. Tentativa ${bk.codeTries} de 3.`,"err"); }
+  }
+  try{
+    let cliente=bk.cliente;
+    if(!cliente){
+      const {data,error}=await sb.from("clientes").insert({nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}).select().single();
+      if(error && !String(error.message).includes("duplicate")) throw error;
+      if(error){ const {data:d2}=await sb.from("clientes").select("*").eq("cpf",cpf).maybeSingle(); cliente=d2; }
+      else cliente=data;
+    }
+    if(!cliente) throw new Error("Não foi possível salvar o cliente.");
+    const {error:e2}=await sb.from("agendamentos").insert({cliente_id:cliente.id,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time+":00",status:"pendente",observacoes:obs||null});
+    if(e2) throw e2;
+    bk.cliente=cliente;
+    $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p><p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Ibirapuera, 3103 — Piso Campo Belo, Shopping Ibirapuera</p>`;
+    const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Face Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
+    $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
+    bkStep(4);
+  }catch(e){ showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e)+". Confira a conexão e o grants.sql no Supabase.","err"); }
+}
+function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,code:null,codeExp:0,codeTries:0}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
+</script>
+<script>
+/* ================= MEUS AGENDAMENTOS ================= */
+let my={cliente:null,code:null,codeExp:0,codeTries:0,timer:null};
+function myRequestCode(resend){
+  const id=$("my-id").value.trim(); if(!id) return showMsg("my-msg","Digite seu e-mail ou CPF.","err");
+  my.code=String(Math.floor(100000+Math.random()*900000)); my.codeExp=Date.now()+10*60*1000; my.codeTries=0;
+  $("my-code-show").textContent=my.code; $("my-code-area").classList.remove("hidden");
+  $("my-btn-code").classList.add("hidden"); $("my-btn-enter").classList.remove("hidden");
+  showMsg("my-msg","Código gerado (simulação). Digite o código acima.","info");
+  clearInterval(my.timer);
+  my.timer=setInterval(()=>{ const s=Math.max(0,Math.floor((my.codeExp-Date.now())/1000)); $("my-countdown").textContent=s?`Expira em ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:"Código expirado — peça outro."; if(!s) clearInterval(my.timer); },1000);
+}
+async function myValidateCode(){
+  if(Date.now()>my.codeExp) return showMsg("my-msg","O código expirou. Peça um novo código.","err");
+  if($("my-code-in").value.trim()!==my.code){ my.codeTries++; if(my.codeTries>=3) return showMsg("my-msg","Muitas tentativas. Peça um novo código.","err"); return showMsg("my-msg",`Código incorreto. Tentativa ${my.codeTries} de 3.`,"err"); }
+  const id=$("my-id").value.trim(); const digits=onlyDigits(id);
+  try{
+    let q=sb.from("clientes").select("*").limit(1);
+    if(digits.length===11) q=q.eq("cpf",digits); else q=q.eq("email",id.toLowerCase());
+    const {data,error}=await q.maybeSingle();
+    if(error) throw error;
+    if(!data) return showMsg("my-msg","Cadastro não encontrado. Faça seu primeiro agendamento em “Agendar”.","err");
+    my.cliente=data; $("my-login").classList.add("hidden"); $("my-area").classList.remove("hidden");
+    $("my-greet").textContent="Olá, "+data.nome_completo.split(" ")[0]+"!";
+    await myLoad();
+  }catch(e){ showMsg("my-msg","Não foi possível entrar: "+(e.message||e),"err"); }
+}
+async function myLoad(){
+  try{
+    const {data,error}=await sb.from("agendamentos").select("*,procedimentos(nome,preco)").eq("cliente_id",my.cliente.id).order("data",{ascending:false});
+    if(error) throw error;
+    const now=new Date();
+    const rows=(data||[]).map(a=>{
+      const dt=new Date(a.data+"T"+a.hora); const canChange=(dt-now)>24*60*60*1000 && a.status!=="cancelado" && a.status!=="concluído";
+      return `<tr><td>${esc(a.procedimentos?.nome||"")}</td><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")} ${String(a.hora).slice(0,5)}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${canChange?`<button class="btn small ghost" onclick="myReschedule('${a.id}')">Remarcar</button> <button class="btn small danger" onclick="myCancel('${a.id}')">Cancelar</button>`:""}</td></tr>`; }).join("");
+    $("my-list").innerHTML=`<h3>Seus agendamentos</h3><table><tr><th>Procedimento</th><th>Data/Hora</th><th>Status</th><th>Ações</th></tr>${rows||'<tr><td colspan="4">Nenhum agendamento ainda.</td></tr>'}</table>`;
+    const cut=new Date(); cut.setMonth(cut.getMonth()-24);
+    const hist=(data||[]).filter(a=>new Date(a.data)>=cut);
+    $("my-history").innerHTML=`<h3>Histórico (últimos 24 meses)</h3><p style="font-size:14px">${hist.length} atendimento(s) registrado(s) nos últimos 24 meses.</p>`;
+  }catch(e){ $("my-list").innerHTML="<p>Não foi possível carregar os agendamentos.</p>"; }
+}
+async function myCancel(id){
+  openModal(`<h3>Cancelar agendamento?</h3><p>O cancelamento é permitido até 24h antes do horário.</p><p style="margin-top:14px"><button class="btn danger" onclick="myCancelDo('${id}')">Sim, cancelar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
+}
+async function myCancelDo(id){ await sb.from("agendamentos").update({status:"cancelado"}).eq("id",id); closeModal(); await myLoad(); }
+function myReschedule(id){
+  openModal(`<h3>Remarcar</h3><p>Escolha a nova data e hora:</p><label>Nova data</label><input type="date" id="rs-data"><label>Nova hora</label><input type="time" id="rs-hora" step="600"><p style="margin-top:14px"><button class="btn" onclick="myRescheduleDo('${id}')">Salvar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
+}
+async function myRescheduleDo(id){
+  const d=$("rs-data").value, h=$("rs-hora").value; if(!d||!h) return;
+  const {error}=await sb.from("agendamentos").update({data:d,hora:h+":00",status:"pendente"}).eq("id",id);
+  if(error) return alert("Não foi possível remarcar: "+error.message);
+  closeModal(); await myLoad();
+}
+function myLogout(){
+  my={cliente:null,code:null,codeExp:0,codeTries:0,timer:null}; clearInterval(my.timer);
+  ["my-id","my-code-in"].forEach(i=>$(i).value="");
+  $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
+  $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
+}
+/* ================= FUNCIONÁRIOS ================= */
+let staff=null;
+async function staffLogin(){
+  const user=$("st-user").value.trim(), pass=$("st-pass").value; hideMsg("st-msg");
+  if(!user||!pass) return showMsg("st-msg","Digite usuário e senha.","err");
+  try{
+    const {data,error}=await sb.from("funcionarios").select("*").eq("usuario",user).maybeSingle();
+    if(error) throw error;
+    if(!data) return showMsg("st-msg","Usuário ou senha incorretos.","err");
+    if(!bcrypt.compareSync(pass, data.senha_hash)) return showMsg("st-msg","Usuário ou senha incorretos.","err");
+    staff=data;
+    $("st-login").classList.add("hidden");
+    if(data.precisa_trocar_senha){ $("st-new-user").value=data.usuario; $("st-change").classList.remove("hidden"); }
+    else staffEnter();
+  }catch(e){ showMsg("st-msg","Não foi possível entrar: "+(e.message||e)+". Verifique o grants.sql (a tabela funcionarios precisa de SELECT para anon).","err"); }
+}
+function staffEnter(){
+  $("st-change").classList.add("hidden"); $("st-area").classList.remove("hidden");
+  $("st-who").textContent="Logado como "+staff.usuario+" ("+staff.papel+")";
+  $("st-warn").innerHTML = staff.precisa_trocar_senha ? '<div class="badge-warn">⚠️ Troque sua senha no primeiro acesso.</div>' : "";
+  const isAdmin = staff.papel==="admin";
+  $("st-users-panel").style.display = isAdmin ? "" : "none";
+  $("st-wipe-area").innerHTML = isAdmin
+    ? '<button class="btn danger" onclick="wipeStep1()">Zerar base de dados</button>'
+    : '<p style="font-size:14px;color:var(--muted)">Somente o super usuário ADMIN pode zerar a base.</p>';
+  const d=new Date(); $("st-date").value=isoDate(d);
+  staffLoadAgenda(); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers();
+}
+async function staffChangePassword(){
+  const nu=$("st-new-user").value.trim(), p1=$("st-new-pass").value, p2=$("st-new-pass2").value;
+  if(!p1||p1.length<4) return showMsg("st-change-msg","A nova senha precisa ter ao menos 4 caracteres.","err");
+  if(p1!==p2) return showMsg("st-change-msg","As senhas não conferem.","err");
+  const hash=bcrypt.hashSync(p1,10);
+  const {error}=await sb.from("funcionarios").update({usuario:nu||staff.usuario,senha_hash:hash,precisa_trocar_senha:false}).eq("id",staff.id);
+  if(error) return showMsg("st-change-msg","Não foi possível salvar: "+error.message,"err");
+  staff.usuario=nu||staff.usuario; staff.precisa_trocar_senha=false; staffEnter();
+}
+function staffLogout(){
+  staff=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
+  $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg");
+}
+async function staffLoadAgenda(){
+  const d=$("st-date").value; if(!d) return;
+  const {data,error}=await sb.from("agendamentos").select("*,clientes(nome_completo,telefone),procedimentos(nome)").eq("data",d).order("hora");
+  if(error){ $("st-agenda").innerHTML="<p>Não foi possível carregar a agenda.</p>"; return; }
+  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th><th>Ações</th></tr>${(data||[]).map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos neste dia.</td></tr>'}</table>`;
+}
+async function staffSetStatus(id,status){ await sb.from("agendamentos").update({status}).eq("id",id); staffLoadAgenda(); }
+async function staffWeek(){
+  const start=new Date($("st-date").value+"T12:00:00"); const end=new Date(start); end.setDate(end.getDate()+6);
+  const {data}=await sb.from("agendamentos").select("*,clientes(nome_completo),procedimentos(nome)").gte("data",isoDate(start)).lte("data",isoDate(end)).order("data").order("hora");
+  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th></tr>${(data||[]).map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos na semana.</td></tr>'}</table>`;
+}
+async function staffSearchClients(){
+  const q=$("st-search").value.trim().toLowerCase(); if(!q) return;
+  const {data}=await sb.from("clientes").select("*").or(`nome_completo.ilike.%${q}%,cpf.ilike.%${q}%,telefone.ilike.%${q}%,email.ilike.%${q}%`).limit(20);
+  $("st-clients").innerHTML=`<table><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th></tr>${(data||[]).map(c=>`<tr><td><a href="#" onclick="staffClientDetail('${c.id}');return false">${esc(c.nome_completo)}</a></td><td>${esc(c.cpf||"")}</td><td>${esc(c.telefone||"")}</td><td>${esc(c.email||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhum cliente encontrado.</td></tr>'}</table>`;
+}
+async function staffClientDetail(id){
+  const {data:c}=await sb.from("clientes").select("*").eq("id",id).single();
+  const cut=new Date(); cut.setMonth(cut.getMonth()-24);
+  const {data:ag}=await sb.from("agendamentos").select("*,procedimentos(nome)").eq("cliente_id",id).order("data",{ascending:false});
+  const hist=(ag||[]).filter(a=>new Date(a.data)>=cut);
+  $("st-client-detail").innerHTML=`<div class="panel"><h3>${esc(c.nome_completo)}</h3><p>CPF: ${esc(c.cpf||"")} · Nasc.: ${esc(c.data_nascimento||"")} · Tel.: ${esc(c.telefone||"")} · E-mail: ${esc(c.email||"")}</p><h3>Histórico (últimos 24 meses) — ${hist.length} atendimento(s)</h3><table><tr><th>Data</th><th>Procedimento</th><th>Status</th></tr>${hist.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="3">Sem atendimentos nos últimos 24 meses.</td></tr>'}</table></div>`;
+}
+async function staffLoadProcs(){
+  await loadProcedures();
+  $("st-procs").innerHTML=`<table><tr><th>Procedimento</th><th>Duração</th><th>Preço</th><th>Ações</th></tr>${PROCEDURES.map(p=>`<tr><td>${esc(p.nome)}</td><td>${p.duracao_min||90} min</td><td><input style="width:110px" value="${p.preco}" onchange="staffEditProc('${p.id}','preco',this.value)"></td><td><button class="btn small ghost" onclick="staffEditProc('${p.id}','ativo',false)">Desativar</button></td></tr>`).join("")}</table>`;
+}
+async function staffEditProc(id,field,value){
+  if(String(id).startsWith("fb")) return alert("Procedimento da lista padrão — edite no banco para alterar.");
+  const patch={}; patch[field]= field==="preco" ? Number(value) : value;
+  await sb.from("procedimentos").update(patch).eq("id",id); staffLoadProcs();
+}
+async function staffLoadBlocks(){
+  const {data}=await sb.from("bloqueios").select("*").order("data",{ascending:false}).limit(20);
+  $("st-blocks").innerHTML=`<table><tr><th>Data</th><th>Horário</th><th>Motivo</th></tr>${(data||[]).map(b=>`<tr><td>${new Date(b.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(b.hora_inicio).slice(0,5)}–${String(b.hora_fim).slice(0,5)}</td><td>${esc(b.motivo||"")}</td></tr>`).join("")||'<tr><td colspan="3">Nenhum bloqueio.</td></tr>'}</table>`;
+}
+async function staffAddBlock(){
+  const d=$("bl-data").value, ini=$("bl-ini").value, fim=$("bl-fim").value, mot=$("bl-motivo").value;
+  if(!d||!ini||!fim) return alert("Preencha data, início e fim.");
+  await sb.from("bloqueios").insert({data:d,hora_inicio:ini+":00",hora_fim:fim+":00",motivo:mot||null}); staffLoadBlocks();
+}
+async function staffLoadUsers(){
+  if(!staff||staff.papel!=="admin") return;
+  const {data}=await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha").order("usuario");
+  $("st-users").innerHTML=`<table><tr><th>Usuário</th><th>Papel</th><th>Trocar senha?</th></tr>${(data||[]).map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.papel)}</td><td>${u.precisa_trocar_senha?"Sim":"Não"}</td></tr>`).join("")}</table>`;
+}
+async function staffAddUser(){
+  const u=$("nu-user").value.trim(), role=$("nu-role").value, p=$("nu-pass").value||"1234";
+  if(!u) return alert("Digite o usuário.");
+  const hash=bcrypt.hashSync(p,10);
+  const {error}=await sb.from("funcionarios").insert({usuario:u,senha_hash:hash,papel:role,precisa_trocar_senha:true});
+  if(error) return alert("Não foi possível criar: "+error.message);
+  staffLoadUsers();
+}
+/* ---- Zerar base: só ADMIN, em etapas, com a senha do usuário logado ---- */
+function wipeStep1(){
+  openModal(`<h3>⚠️ Atenção — tem certeza que deseja zerar a base?</h3><p>Isso apaga <b>todos os clientes e agendamentos</b>. Procedimentos, configurações e funcionários serão mantidos. Essa ação não pode ser desfeita.</p><p style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">Não, voltar</button> <button class="btn danger" onclick="wipeStep2()">Sim, quero zerar</button></p>`);
+}
+function wipeStep2(){
+  openModal(`<h3>Confirme com a sua senha</h3><p>Logado como <b>${esc(staff.usuario)}</b>. Digite a sua senha para confirmar:</p><label>Sua senha *</label><input type="password" id="wipe-pass"><div id="wipe-msg" class="msg"></div><p style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">Cancelar</button> <button class="btn danger" onclick="wipeDo()">Confirmar e zerar</button></p>`);
+}
+async function wipeDo(){
+  const pass=$("wipe-pass").value;
+  if(!bcrypt.compareSync(pass, staff.senha_hash)) return showMsg("wipe-msg","Senha incorreta — a base não foi apagada.","err");
+  const e1=await sb.from("agendamentos").delete().neq("id","00000000-0000-0000-0000-000000000000");
+  const e2=await sb.from("clientes").delete().neq("id","00000000-0000-0000-0000-000000000000");
+  if(e1.error||e2.error) return showMsg("wipe-msg","Não foi possível zerar: "+((e1.error||e2.error).message)+" — verifique as políticas DELETE no grants.sql.","err");
+  closeModal(); openModal(`<h3>Base zerada</h3><p>Clientes e agendamentos foram apagados. Procedimentos, configurações e funcionários foram mantidos.</p><p style="margin-top:14px"><button class="btn" onclick="closeModal()">OK</button></p>`);
+}
+</script>
+</body>
+</html>
