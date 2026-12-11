@@ -109,6 +109,14 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05
 .cal-day.off{opacity:.35;cursor:not-allowed}
 .cal-day small{display:block;font-size:10px;color:var(--muted)}
 .cal-day.sel small{color:#fff}
+
+.cal-head-btn{background:#fff;border:1px solid var(--line);border-radius:999px;width:2.75rem;height:2.75rem;cursor:pointer;font-size:18px;color:var(--rose-d)}
+.cal-head-btn:disabled{opacity:.35;cursor:not-allowed}
+.cal-dow{text-align:center;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
+.cal-day.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.cal-day.empty{border:0;background:transparent;cursor:default}
+.nearest-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--rose-soft);border:1px solid var(--rose);border-radius:16px;padding:12px 16px;cursor:pointer;font-size:15px;color:var(--ink)}
+.nearest-btn b{color:var(--rose-d)}
 .times{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .time{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;font-size:14px;min-height:2.75rem}
 .time.sel{background:var(--rose);color:#fff;border-color:var(--rose)}
@@ -148,7 +156,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <h2>Realce sua beleza natural com quem entende de rosto</h2>
     <p>Procedimentos faciais com segurança, técnica e cuidado. Agende online em poucos passos — sem precisar ligar.</p>
     <div class="chips">
-      <span class="chip">🕐 Seg–Sáb 10h–22h · Dom 14h–20h</span>
+      <span class="chip">🕐 Seg–Sáb 10h–22h · Dom e feriados 14h–20h</span>
     </div>
     <div class="hero-ctas">
       <button class="btn" onclick="go('agendar')">Agendar agora</button>
@@ -193,7 +201,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div class="steps"><div class="step on" id="st1">1 · Procedimento</div><div class="step" id="st2">2 · Data e horário</div><div class="step" id="st3">3 · Seus dados</div><div class="step" id="st4">4 · Confirmação</div></div>
   <div id="bk-msg" class="msg"></div>
   <div id="bk-step1" class="panel"><h3>Escolha o procedimento</h3><div id="bk-procs" class="cards"></div></div>
-  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h. Domingos liberados.</p><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
+  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
   <div id="bk-step3" class="panel hidden"><h3>Seus dados</h3>
     <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
@@ -274,7 +282,7 @@ async function loadProcedures(){
   }catch(e){ PROCEDURES = FALLBACK_PROCS; showMsg("proc-status","Não foi possível ler o banco agora — exibindo lista padrão. Verifique o grants.sql no Supabase.","err"); }
   $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
   $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">Escolher</button></div>`).join("");
-  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,6).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div><button class="btn small" onclick="bkPickProc('${p.id}')">Agendar</button></div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
@@ -290,23 +298,74 @@ const onlyDigits = s => (s||"").replace(/\D/g,"");
 let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, codeSent:false};
 function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); renderCalendar(); }
 function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); }
-function hoursFor(date){ const dow=date.getDay(); return dow===0 ? {open:14*60, close:20*60} : {open:10*60, close:22*60}; } // 0=domingo
+// Feriados nacionais fixos (mês-dia) e dias fechados (Natal e Ano Novo)
+const HOLIDAYS=["04-21","05-01","09-07","10-12","11-02","11-15","11-20"];
+const CLOSED_DAYS=["12-25","01-01"]; // Natal e Ano Novo: fechado
+function easterSunday(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return new Date(y,mo-1,da); }
+function isHoliday(date){ const md=String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0"); if(HOLIDAYS.includes(md)) return true;
+  const pascoa=easterSunday(date.getFullYear()); const diff=Math.round((new Date(date.getFullYear(),date.getMonth(),date.getDate())-pascoa)/86400000);
+  return diff===-48||diff===-47||diff===-2||diff===60; } // Carnaval (seg/ter), Sexta-feira Santa, Corpus Christi
+function isClosed(date){ const md=String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0"); return CLOSED_DAYS.includes(md); }
+const EVE_DAYS=["12-24","12-31"]; // véspera de Natal e Ano Novo: 14h-18h
+function hoursFor(date){ if(isClosed(date)) return null; const md=String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0"); if(EVE_DAYS.includes(md)) return {open:14*60, close:18*60}; const dow=date.getDay(); return (dow===0||isHoliday(date)) ? {open:14*60, close:20*60} : {open:10*60, close:22*60}; } // domingo/feriado 14h-20h
 function fmtDate(d){ return d.toLocaleDateString("pt-BR"); }
 function isoDate(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function minToStr(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
-let calDays=[];
+let calMonth=null;
 function renderCalendar(){
-  const cal=$("bk-cal"); cal.innerHTML=""; calDays=[];
   const today=new Date(); today.setHours(0,0,0,0);
-  for(let i=0;i<21;i++){ const d=new Date(today); d.setDate(d.getDate()+i); calDays.push(d);
-    const el=document.createElement("div"); el.className="cal-day"; el.innerHTML=`<b>${d.getDate()}</b><small>${["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]} · ${d.toLocaleDateString("pt-BR",{month:"short"})}</small>`;
-    el.onclick=()=>{ document.querySelectorAll(".cal-day").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.date=d; renderTimes(); };
+  if(!calMonth) calMonth=new Date(today.getFullYear(),today.getMonth(),1);
+  const y=calMonth.getFullYear(), m=calMonth.getMonth();
+  const head=$("bk-cal-head");
+  const canPrev = calMonth>new Date(today.getFullYear(),today.getMonth(),1);
+  head.innerHTML=`<button class="cal-head-btn" ${canPrev?"":"disabled"} onclick="calNav(-1)" aria-label="Mês anterior">‹</button><b style="font-family:var(--font-display);font-size:18px;text-transform:capitalize">${calMonth.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</b><button class="cal-head-btn" onclick="calNav(1)" aria-label="Próximo mês">›</button>`;
+  const cal=$("bk-cal"); cal.innerHTML="";
+  ["dom","seg","ter","qua","qui","sex","sáb"].forEach(d=>{ const el=document.createElement("div"); el.className="cal-dow"; el.textContent=d; cal.appendChild(el); });
+  const first=new Date(y,m,1); const startDow=first.getDay();
+  for(let i=0;i<startDow;i++){ const el=document.createElement("div"); el.className="cal-day empty"; cal.appendChild(el); }
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  for(let day=1;day<=daysInMonth;day++){ const d=new Date(y,m,day);
+    const past=d<today, fechado=isClosed(d);
+    const el=document.createElement("div");
+    el.className="cal-day"+((past||fechado)?" off":"")+(d.getTime()===today.getTime()?" today":"")+((bk.date&&d.getTime()===bk.date.getTime())?" sel":"");
+    el.innerHTML=`<b>${day}</b>${fechado?"<small>fechado</small>":""}`;
+    if(!past&&!fechado) el.onclick=()=>{ bk.date=d; renderCalendar(); renderTimes(); };
     cal.appendChild(el); }
-  $("bk-times").innerHTML="<p style='color:var(--muted)'>Escolha uma data para ver os horários.</p>";
+  if(!bk.date) $("bk-times").innerHTML="<p style='color:var(--muted)'>Escolha uma data para ver os horários.</p>";
+  findNearest();
 }
+function calNav(n){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1); renderCalendar(); }
+async function findNearest(){
+  const box=$("bk-nearest"); if(!box) return;
+  const now=new Date(); const today=new Date(); today.setHours(0,0,0,0);
+  const end=new Date(today); end.setDate(end.getDate()+30);
+  let busyByDate={};
+  try{
+    const {data:ag}=await sb.from("agendamentos").select("data,hora").gte("data",isoDate(today)).lte("data",isoDate(end)).not("status","eq","cancelado");
+    (ag||[]).forEach(a=>{ const [h,mi]=a.hora.split(":").map(Number); (busyByDate[a.data]=busyByDate[a.data]||[]).push([h*60+mi,h*60+mi+DUR]); });
+    const {data:bl}=await sb.from("bloqueios").select("data,hora_inicio,hora_fim").gte("data",isoDate(today)).lte("data",isoDate(end));
+    (bl||[]).forEach(b=>{ const [h1,m1]=b.hora_inicio.split(":").map(Number); const [h2,m2]=b.hora_fim.split(":").map(Number); (busyByDate[b.data]=busyByDate[b.data]||[]).push([h1*60+m1,h2*60+m2]); });
+  }catch(e){ /* sem banco: considera tudo livre */ }
+  for(let i=0;i<=30;i++){ const d=new Date(today); d.setDate(d.getDate()+i);
+    const hrs=hoursFor(d); if(!hrs) continue;
+    const busy=busyByDate[isoDate(d)]||[];
+    for(let t=hrs.open;t+DUR<=hrs.close;t+=GAP){
+      if(i===0 && t<=now.getHours()*60+now.getMinutes()) continue;
+      const clash=busy.some(([a,b])=>t<b && t+DUR+GAP>a);
+      if(!clash){
+        const label=(i===0?"hoje":i===1?"amanhã":d.toLocaleDateString("pt-BR",{weekday:"long"}))+", "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+minToStr(t);
+        box.innerHTML=`<button class="nearest-btn" onclick="pickNearest('${isoDate(d)}','${minToStr(t)}')"><span>⚡</span><span>Horário mais próximo disponível: <b>${label}</b><br><small style="color:var(--muted)">Toque para escolher este horário</small></span></button>`;
+        return;
+      }
+    }
+  }
+  box.innerHTML="";
+}
+function pickNearest(dateStr,timeStr){ const [y,m,d]=dateStr.split("-").map(Number); bk.date=new Date(y,m-1,d); calMonth=new Date(y,m-1,1); renderCalendar(); renderTimes().then(()=>{ bk.time=timeStr; document.querySelectorAll(".time").forEach(x=>x.classList.toggle("sel",x.textContent===timeStr)); $("bk-to3").disabled=false; }); }
 async function renderTimes(){
   const box=$("bk-times"); box.innerHTML="Carregando horários…"; $("bk-to3").disabled=true; bk.time=null;
-  const {open,close}=hoursFor(bk.date); const dateStr=isoDate(bk.date);
+  const hrs=hoursFor(bk.date); if(!hrs){ box.innerHTML="<p style='color:var(--muted)'>Fechado neste dia (Natal/Ano Novo). Escolha outra data.</p>"; return; }
+  const {open,close}=hrs; const dateStr=isoDate(bk.date);
   let busy=[];
   try{
     const {data:ag}=await sb.from("agendamentos").select("hora").eq("data",dateStr).not("status","eq","cancelado");
@@ -316,7 +375,8 @@ async function renderTimes(){
   }catch(e){ /* sem banco: mostra todos os horários */ }
   box.innerHTML="";
   for(let t=open; t+DUR<=close; t+=GAP){
-    const end=t+DUR+GAP; const clash=busy.some(([s,e])=> t<e && end>s);
+    const end=t+DUR+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<=nowD.getHours()*60+nowD.getMinutes();
+    const clash=pastToday||busy.some(([s,e])=> t<e && end>s);
     const el=document.createElement("button"); el.className="time"+(clash?" off":""); el.textContent=minToStr(t); el.disabled=clash;
     el.onclick=()=>{ document.querySelectorAll(".time").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.time=minToStr(t); $("bk-to3").disabled=false; };
     box.appendChild(el);
