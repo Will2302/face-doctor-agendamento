@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Face Doctor — Agendamento</title>
-<meta name="description" content="Agende seu procedimento facial na Face Doctor — Shopping Ibirapuera, Piso Campo Belo, São Paulo.">
+<title>Facial Doctor — Agendamento</title>
+<meta name="description" content="Agende seu procedimento facial na Facial Doctor — Shopping Ibirapuera, Piso Campo Belo, São Paulo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -125,7 +125,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <body>
 <header>
   <div class="topbar">
-    <div class="brand"><h1>FACE DOCTOR</h1><p>Botox &amp; Rejuvenescimento Facial</p></div>    <nav>
+    <div class="brand"><h1>FACIAL DOCTOR</h1><p>Botox &amp; Rejuvenescimento Facial</p></div>    <nav>
       <button data-nav="home" class="active">Início</button>
       <button data-nav="procedimentos">Procedimentos</button>
       <button data-nav="agendar">Agendar</button>
@@ -152,7 +152,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
       <a class="btn ghost" href="https://wa.me/5511993814073?text=Ol%C3%A1!%20Quero%20agendar%20um%20procedimento%20na%20Face%20Doctor." target="_blank" rel="noopener">Chamar no WhatsApp</a>
     </div>
   </div>
-  <h2 class="section-title">Por que a Face Doctor?</h2>
+  <h2 class="section-title">Por que a Facial Doctor?</h2>
   <div class="hl-grid">
     <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9C1 8.5 3 5 6.5 5c2 0 3.5 1.2 4.5 2.6l1 1.4 1-1.4C14 6.2 15.5 5 17.5 5 21 5 23 8.5 21.5 12c-2 4.3-9.5 9-9.5 9z"/></svg></div><h3>Cuidado de verdade</h3><p>Atendimento individual, com avaliação e acompanhamento em cada procedimento.</p></div>
     <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><h3>Localização premium</h3><p>Shopping Ibirapuera, Piso Campo Belo — fácil de chegar e de estacionar.</p></div>
@@ -195,17 +195,17 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
     <div class="row"><div><label>E-mail *</label><input id="c-email" type="email" autocomplete="email"></div><div><label>Observações (alergias, gestação etc.)</label><input id="c-obs"></div></div>
     <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD).</label>
-    <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código (simulação)</button></div>
-    <div id="bk-code-area" class="hidden"><div class="codebox" id="bk-code-show"></div><p style="font-size:13px;color:var(--muted)">SIMULAÇÃO — em um sistema real este código chegaria por SMS ou e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
+    <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos enviado para o seu e-mail.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código por e-mail</button></div>
+    <div id="bk-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
     <div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(2)">Voltar</button> <button class="btn" onclick="bkConfirm()">Confirmar agendamento</button></div></div>
   <div id="bk-step4" class="panel hidden"><h3>Agendamento recebido! 🎉</h3><div id="bk-summary"></div><p style="margin-top:12px">Você receberá a confirmação no WhatsApp. Para remarcar ou cancelar, use <b>Meus agendamentos</b>.</p><button class="btn" id="bk-wa" target="_blank">Confirmar no WhatsApp</button> <button class="btn ghost" onclick="bkReset()">Fazer outro agendamento</button></div>
 </section>
 <!-- ============ MEUS AGENDAMENTOS ============ -->
 <section id="view-meus" class="view">
   <h2 style="color:var(--rose-d)">Meus agendamentos</h2>
-  <div id="my-login" class="panel"><h3>Entrar</h3><p style="color:var(--muted);font-size:14px">Digite seu e-mail ou CPF. Enviaremos um código de validação de 6 dígitos (simulação por enquanto).</p>
+  <div id="my-login" class="panel"><h3>Entrar</h3><p style="color:var(--muted);font-size:14px">Digite seu e-mail ou CPF. Enviaremos um código de validação de 6 dígitos para o seu e-mail.</p>
     <label>E-mail ou CPF *</label><input id="my-id" placeholder="e-mail ou CPF">
-    <div id="my-code-area" class="hidden"><div class="codebox" id="my-code-show"></div><p style="font-size:13px;color:var(--muted)">SIMULAÇÃO — em um sistema real este código chegaria por SMS ou e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
+    <div id="my-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
     <div id="my-msg" class="msg"></div>
     <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
   <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div><button class="btn ghost" onclick="myLogout()">Sair</button></div>
@@ -226,13 +226,22 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   </div>
 </section>
 </main>
-<footer><div class="foot-brand">Face Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Ibirapuera, 3103 · Piso Campo Belo · Shopping Ibirapuera · São Paulo/SP · CEP 04029-200<br>WhatsApp (11) 99381-4073 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
+<footer><div class="foot-brand">Facial Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Ibirapuera, 3103 · Piso Campo Belo · Shopping Ibirapuera · São Paulo/SP · CEP 04029-200<br>WhatsApp (11) 99381-4073 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h</footer>
 <!-- modal genérico -->
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <script>
 /* ================= CONFIG ================= */
 const SUPABASE_URL = "https://evbrdwfiagqhftqogvff.supabase.co";
 const SUPABASE_ANON = "sb_publishable_JgM7SW5cBpG36hBLjChbKg_3b8QBPWQ";
+const EDGE_URL = SUPABASE_URL + "/functions/v1/enviar-codigo";
+/* Chama a Edge Function de códigos (send-code / verify-code).
+   A chave anon é pública por desenho; o código nunca volta na resposta. */
+async function callEdge(action, identificador, codigo){
+  const r = await fetch(EDGE_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON}, body: JSON.stringify({action, identificador, codigo})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error || "Falha ao comunicar com o servidor de códigos.");
+  return j;
+}
 const WHATS = "5511993814073";
 const DUR = 90, GAP = 10; // minutos
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
@@ -274,7 +283,7 @@ $("c-email").addEventListener("blur",()=>bkAutofill());
 function validCPF(c){ c=c.replace(/\D/g,""); if(c.length!==11||/^(\d)\1+$/.test(c)) return false; let s=0; for(let i=0;i<9;i++) s+=+c[i]*(10-i); let d=11-(s%11); if(d>=10)d=0; if(d!==+c[9]) return false; s=0; for(let i=0;i<10;i++) s+=+c[i]*(11-i); d=11-(s%11); if(d>=10)d=0; return d===+c[10]; }
 const onlyDigits = s => (s||"").replace(/\D/g,"");
 /* ================= AGENDAMENTO ================= */
-let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, code:null, codeExp:0, codeTries:0};
+let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, codeSent:false};
 function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); renderCalendar(); }
 function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); }
 function hoursFor(date){ const dow=date.getDay(); return dow===0 ? {open:14*60, close:20*60} : {open:10*60, close:22*60}; } // 0=domingo
@@ -319,9 +328,15 @@ async function bkAutofill(){
     if(data){ bk.cliente=data; if(!$("c-nome").value)$("c-nome").value=data.nome_completo||""; if(!$("c-tel").value)$("c-tel").value=data.telefone||""; if(!$("c-nasc").value&&data.data_nascimento)$("c-nasc").value=data.data_nascimento; if(!$("c-email").value)$("c-email").value=data.email||""; bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); showMsg("bk-msg","Que bom te ver de novo! Valide com o código para confirmar o agendamento.","ok"); }
   }catch(e){}
 }
-function bkRequestCode(){
-  bk.code=String(Math.floor(100000+Math.random()*900000)); bk.codeExp=Date.now()+10*60*1000; bk.codeTries=0;
-  $("bk-code-show").textContent=bk.code; $("bk-code-area").classList.remove("hidden");
+async function bkRequestCode(){
+  const email=$("c-email").value.trim().toLowerCase();
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg("bk-msg","Digite um e-mail válido para receber o código.","err");
+  try{
+    showMsg("bk-msg","Enviando o código para o seu e-mail…","info");
+    await callEdge("send-code", email);
+    bk.codeSent=true; $("bk-code-area").classList.remove("hidden");
+    showMsg("bk-msg","Código enviado para "+email+". Confira sua caixa de entrada (e o spam).","ok");
+  }catch(e){ showMsg("bk-msg","Não foi possível enviar o código: "+(e.message||e),"err"); }
 }
 async function bkConfirm(){
   hideMsg("bk-msg");
@@ -330,9 +345,13 @@ async function bkConfirm(){
   if(!nome||!validCPF(cpf)||!nasc||!tel||!email) return showMsg("bk-msg","Confira os dados: nome, CPF válido, nascimento, telefone e e-mail são obrigatórios.","err");
   if(!$("c-lgpd").checked) return showMsg("bk-msg","É preciso autorizar o uso dos dados (LGPD).","err");
   if(bk.needsCode){
-    if(!bk.code) return showMsg("bk-msg","Clique em “Enviar código” e digite o código de 6 dígitos.","err");
-    if(Date.now()>bk.codeExp) return showMsg("bk-msg","O código expirou. Peça um novo código.","err");
-    if($("bk-code-in").value.trim()!==bk.code){ bk.codeTries++; if(bk.codeTries>=3) return showMsg("bk-msg","Muitas tentativas. Peça um novo código.","err"); return showMsg("bk-msg",`Código incorreto. Tentativa ${bk.codeTries} de 3.`,"err"); }
+    if(!bk.codeSent) return showMsg("bk-msg","Clique em “Enviar código por e-mail” e digite o código de 6 dígitos.","err");
+    const codigoDigitado=$("bk-code-in").value.trim();
+    if(!/^\d{6}$/.test(codigoDigitado)) return showMsg("bk-msg","Digite o código de 6 dígitos enviado para o seu e-mail.","err");
+    try{
+      const v=await callEdge("verify-code", email, codigoDigitado);
+      if(!v.valid) return showMsg("bk-msg", v.error || "Código incorreto.","err");
+    }catch(e){ return showMsg("bk-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
   }
   try{
     let cliente=bk.cliente;
@@ -347,28 +366,48 @@ async function bkConfirm(){
     if(e2) throw e2;
     bk.cliente=cliente;
     $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p><p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Ibirapuera, 3103 — Piso Campo Belo, Shopping Ibirapuera</p>`;
-    const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Face Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
+    const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
     bkStep(4);
   }catch(e){ showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e)+". Confira a conexão e o grants.sql no Supabase.","err"); }
 }
-function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,code:null,codeExp:0,codeTries:0}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
+function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,codeSent:false}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
 </script>
 <script>
 /* ================= MEUS AGENDAMENTOS ================= */
-let my={cliente:null,code:null,codeExp:0,codeTries:0,timer:null};
-function myRequestCode(resend){
+let my={cliente:null,email:null,codeExp:0,timer:null};
+async function myRequestCode(resend){
   const id=$("my-id").value.trim(); if(!id) return showMsg("my-msg","Digite seu e-mail ou CPF.","err");
-  my.code=String(Math.floor(100000+Math.random()*900000)); my.codeExp=Date.now()+10*60*1000; my.codeTries=0;
-  $("my-code-show").textContent=my.code; $("my-code-area").classList.remove("hidden");
+  const digits=onlyDigits(id);
+  let email=id.toLowerCase();
+  if(digits.length===11 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)){
+    // CPF: resolve o e-mail do cadastro antes de pedir o código.
+    try{
+      const {data}=await sb.from("clientes").select("email").eq("cpf",digits).maybeSingle();
+      if(!data?.email) return showMsg("my-msg","Cadastro não encontrado ou sem e-mail. Faça seu primeiro agendamento em “Agendar”.","err");
+      email=String(data.email).toLowerCase();
+    }catch(e){ return showMsg("my-msg","Não foi possível buscar o cadastro: "+(e.message||e),"err"); }
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg("my-msg","Digite um e-mail válido ou o CPF cadastrado.","err");
+  try{
+    showMsg("my-msg","Enviando o código para o seu e-mail…","info");
+    await callEdge("send-code", email);
+  }catch(e){ return showMsg("my-msg","Não foi possível enviar o código: "+(e.message||e),"err"); }
+  my.email=email; my.codeExp=Date.now()+10*60*1000;
+  $("my-code-area").classList.remove("hidden");
   $("my-btn-code").classList.add("hidden"); $("my-btn-enter").classList.remove("hidden");
-  showMsg("my-msg","Código gerado (simulação). Digite o código acima.","info");
+  showMsg("my-msg","Código enviado para "+email+". Confira sua caixa de entrada (e o spam).","ok");
   clearInterval(my.timer);
   my.timer=setInterval(()=>{ const s=Math.max(0,Math.floor((my.codeExp-Date.now())/1000)); $("my-countdown").textContent=s?`Expira em ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:"Código expirado — peça outro."; if(!s) clearInterval(my.timer); },1000);
 }
 async function myValidateCode(){
-  if(Date.now()>my.codeExp) return showMsg("my-msg","O código expirou. Peça um novo código.","err");
-  if($("my-code-in").value.trim()!==my.code){ my.codeTries++; if(my.codeTries>=3) return showMsg("my-msg","Muitas tentativas. Peça um novo código.","err"); return showMsg("my-msg",`Código incorreto. Tentativa ${my.codeTries} de 3.`,"err"); }
+  const codigoDigitado=$("my-code-in").value.trim();
+  if(!/^\d{6}$/.test(codigoDigitado)) return showMsg("my-msg","Digite o código de 6 dígitos enviado para o seu e-mail.","err");
+  if(!my.email) return showMsg("my-msg","Peça o código primeiro.","err");
+  let v;
+  try{ v=await callEdge("verify-code", my.email, codigoDigitado); }
+  catch(e){ return showMsg("my-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
+  if(!v.valid) return showMsg("my-msg", v.error || "Código incorreto.","err");
   const id=$("my-id").value.trim(); const digits=onlyDigits(id);
   try{
     let q=sb.from("clientes").select("*").limit(1);
@@ -409,7 +448,7 @@ async function myRescheduleDo(id){
   closeModal(); await myLoad();
 }
 function myLogout(){
-  my={cliente:null,code:null,codeExp:0,codeTries:0,timer:null}; clearInterval(my.timer);
+  my={cliente:null,email:null,codeExp:0,timer:null}; clearInterval(my.timer);
   ["my-id","my-code-in"].forEach(i=>$(i).value="");
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
