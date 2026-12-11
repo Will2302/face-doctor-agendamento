@@ -1,0 +1,154 @@
+// Painel interno Facial Doctor - login, gestao de usuarios e operacoes da equipe no servidor.
+// Agenda/clientes/bloqueios/procedimentos/zerar base tambem passam por aqui:
+// o navegador nao acessa clientes/agendamentos direto (revokes para anon).
+// As senhas (hash bcrypt) nunca saem do servidor.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import bcrypt from "https://esm.sh/bcryptjs@2.4.3";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+async function autenticar(usuario: string, senha: string) {
+  const { data } = await sb.from("funcionarios").select("*").eq("usuario", usuario).maybeSingle();
+  if (!data) return null;
+  if (!bcrypt.compareSync(senha, data.senha_hash)) return null;
+  return data;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const body = await req.json();
+    const { action, usuario, senha } = body;
+    if (!usuario || !senha) return json({ ok: false, error: "Digite usuário e senha." }, 400);
+
+    if (action === "login") {
+      const u = await autenticar(usuario, senha);
+      if (!u) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
+      return json({ ok: true, usuario: u.usuario, papel: u.papel, precisa_trocar_senha: u.precisa_trocar_senha });
+    }
+    if (action === "change-password") {
+      const u = await autenticar(usuario, senha);
+      if (!u) return json({ ok: false, error: "Senha atual incorreta." }, 401);
+      const nova = String(body.nova_senha || "");
+      if (nova.length < 4) return json({ ok: false, error: "A nova senha precisa ter ao menos 4 caracteres." }, 400);
+      const novoUsuario = String(body.novo_usuario || u.usuario).trim() || u.usuario;
+      const hash = bcrypt.hashSync(nova, 10);
+      const { error } = await sb.from("funcionarios").update({ usuario: novoUsuario, senha_hash: hash, precisa_trocar_senha: false }).eq("id", u.id);
+      if (error) return json({ ok: false, error: "Não foi possível salvar: " + error.message }, 500);
+      return json({ ok: true, usuario: novoUsuario });
+    }
+    // Acoes da equipe: exigem usuario+senha validos de funcionario.
+    const staff = await autenticar(usuario, senha);
+    if (!staff) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
+    const isAdmin = staff.papel === "admin";
+    const adminOnly = ["list-users", "add-user", "verify", "procs-edit", "wipe"];
+    if (adminOnly.includes(action) && !isAdmin) {
+      return json({ ok: false, error: "Apenas o super usuário ADMIN pode fazer isso." }, 403);
+    }
+
+    if (action === "agenda") {
+      const { data, error } = await sb.from("agendamentos")
+        .select("*, clientes(nome_completo, telefone), procedimentos(nome)")
+        .eq("data", String(body.data || "")).order("hora");
+      if (error) return json({ ok: false, error: "Não foi possível carregar a agenda." }, 500);
+      return json({ ok: true, agendamentos: data || [] });
+    }
+    if (action === "week") {
+      const inicio = String(body.inicio || "");
+      const fim = new Date(inicio + "T12:00:00");
+      fim.setDate(fim.getDate() + 6);
+      const fimStr = fim.getFullYear() + "-" + String(fim.getMonth() + 1).padStart(2, "0") + "-" + String(fim.getDate()).padStart(2, "0");
+      const { data, error } = await sb.from("agendamentos")
+        .select("*, clientes(nome_completo), procedimentos(nome)")
+        .gte("data", inicio).lte("data", fimStr).order("data").order("hora");
+      if (error) return json({ ok: false, error: "Não foi possível carregar a agenda." }, 500);
+      return json({ ok: true, agendamentos: data || [] });
+    }
+    if (action === "set-status") {
+      const status = String(body.status || "");
+      if (!["pendente", "confirmado", "concluído", "cancelado"].includes(status)) {
+        return json({ ok: false, error: "Status inválido." }, 400);
+      }
+      const { error } = await sb.from("agendamentos").update({ status }).eq("id", String(body.id || ""));
+      if (error) return json({ ok: false, error: "Não foi possível atualizar o agendamento." }, 500);
+      return json({ ok: true });
+    }
+    if (action === "search-clients") {
+      const q = String(body.q || "").trim().toLowerCase().replace(/[%,()]/g, "");
+      if (!q) return json({ ok: true, clientes: [] });
+      const { data, error } = await sb.from("clientes").select("*")
+        .or(`nome_completo.ilike.%${q}%,cpf.ilike.%${q}%,telefone.ilike.%${q}%,email.ilike.%${q}%`)
+        .limit(20);
+      if (error) return json({ ok: false, error: "Não foi possível buscar clientes." }, 500);
+      return json({ ok: true, clientes: data || [] });
+    }
+    if (action === "client-detail") {
+      const { data: cliente } = await sb.from("clientes").select("*").eq("id", String(body.id || "")).maybeSingle();
+      if (!cliente) return json({ ok: false, error: "Cliente não encontrado." }, 404);
+      const { data: agendamentos } = await sb.from("agendamentos")
+        .select("*, procedimentos(nome)")
+        .eq("cliente_id", cliente.id).order("data", { ascending: false });
+      return json({ ok: true, cliente, agendamentos: agendamentos || [] });
+    }
+    if (action === "blocks-list") {
+      const { data, error } = await sb.from("bloqueios").select("*").order("data", { ascending: false }).limit(20);
+      if (error) return json({ ok: false, error: "Não foi possível carregar os bloqueios." }, 500);
+      return json({ ok: true, bloqueios: data || [] });
+    }
+    if (action === "block-add") {
+      const { error } = await sb.from("bloqueios").insert({
+        data: String(body.data || ""),
+        hora_inicio: String(body.hora_inicio || ""),
+        hora_fim: String(body.hora_fim || ""),
+        motivo: body.motivo ? String(body.motivo).slice(0, 200) : null,
+      });
+      if (error) return json({ ok: false, error: "Não foi possível adicionar o bloqueio." }, 500);
+      return json({ ok: true });
+    }
+    if (action === "procs-edit") {
+      const field = String(body.field || "");
+      if (!["preco", "ativo"].includes(field)) return json({ ok: false, error: "Campo inválido." }, 400);
+      const patch: Record<string, unknown> = {};
+      patch[field] = field === "preco" ? Number(body.value) : !!body.value;
+      if (field === "preco" && !(Number(body.value) > 0)) return json({ ok: false, error: "Preço inválido." }, 400);
+      const { error } = await sb.from("procedimentos").update(patch).eq("id", String(body.id || ""));
+      if (error) return json({ ok: false, error: "Não foi possível editar o procedimento." }, 500);
+      return json({ ok: true });
+    }
+    if (action === "wipe") {
+      // Zerar base no servidor: a senha do ADMIN ja foi conferida acima.
+      const e1 = await sb.from("agendamentos").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      if (e1.error) return json({ ok: false, error: "Não foi possível zerar: " + e1.error.message }, 500);
+      await sb.from("sessoes_cliente").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      const e2 = await sb.from("clientes").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      if (e2.error) return json({ ok: false, error: "Não foi possível zerar: " + e2.error.message }, 500);
+      return json({ ok: true });
+    }
+    if (action === "list-users") {
+      const { data } = await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha").order("usuario");
+      return json({ ok: true, users: data || [] });
+    }
+    if (action === "add-user") {
+      const novo = String(body.novo_usuario || "").trim();
+      const papel = body.papel === "admin" ? "admin" : "funcionario";
+      const senhaInicial = String(body.senha_inicial || "1234");
+      if (!novo) return json({ ok: false, error: "Digite o usuário." }, 400);
+      const hash = bcrypt.hashSync(senhaInicial, 10);
+      const { error } = await sb.from("funcionarios").insert({ usuario: novo, senha_hash: hash, papel, precisa_trocar_senha: true });
+      if (error) return json({ ok: false, error: "Não foi possível criar: " + error.message }, 500);
+      return json({ ok: true });
+    }
+    if (action === "verify") return json({ ok: true }); // confirma senha do admin (ex.: zerar base)
+    return json({ ok: false, error: "Ação desconhecida." }, 400);
+  } catch (e) {
+    return json({ ok: false, error: "Erro no servidor: " + (e as Error).message }, 500);
+  }
+});
