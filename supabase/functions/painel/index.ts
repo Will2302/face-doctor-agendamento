@@ -84,11 +84,85 @@ function htmlAviso(titulo: string, intro: string, nome: string, procedimento: st
 }
 const TS_ERROR = "Verificação de segurança não concluída. Aguarde um instante e tente de novo.";
 
+/* ---------- Recuperação de senha da equipe ----------
+   Código de 6 dígitos enviado para o e-mail cadastrado do funcionário.
+   No banco fica só o hash SHA-256; validade 15 min, máx. 5 tentativas. */
+function sha256Hex(text: string): Promise<string> {
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(
+    (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join(""),
+  );
+}
+function randomCode(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
+function isEmail(s: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+function htmlRecuperacao(usuario: string, codigo: string): string {
+  return `<div style="font-family:Arial,sans-serif;color:#3d2c2c;max-width:520px;margin:0 auto">` +
+    `<h2 style="color:#9d5c6e">Recuperação de senha</h2>` +
+    `<p>Recebemos um pedido para redefinir a senha do usuário <b>${escHtml(usuario)}</b> da área da equipe Facial Doctor.</p>` +
+    `<p>Seu código de recuperação é:</p>` +
+    `<p style="font-size:28px;letter-spacing:.3em"><b>${escHtml(codigo)}</b></p>` +
+    `<p>O código vale por <b>15 minutos</b>. Se você não pediu a recuperação, ignore este e-mail — sua senha continua a mesma.</p>` +
+    `<p>Equipe Facial Doctor</p></div>`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const body = await req.json();
     const { action, usuario, senha } = body;
+
+    // Recuperação de senha: não exige senha atual (é justamente para quem esqueceu).
+    if (action === "forgot-password") {
+      if (!(await verifyTurnstile(body.turnstile_token))) return json({ ok: false, error: TS_ERROR }, 400);
+      const alvo = String(usuario || "").trim();
+      if (!alvo) return json({ ok: false, error: "Digite o usuário." }, 400);
+      // Resposta sempre genérica: não revela se o usuário existe nem se tem e-mail.
+      const generico = { ok: true, message: "Se houver um e-mail cadastrado para esse usuário, você receberá um código de recuperação em instantes." };
+      const { data: func } = await sb.from("funcionarios").select("id, usuario, email").eq("usuario", alvo).maybeSingle();
+      if (!func || !func.email || !isEmail(func.email)) return json(generico);
+      const codigo = randomCode();
+      // Invalida códigos anteriores ainda não usados deste funcionário.
+      await sb.from("codigos_recuperacao").update({ usado: true }).eq("funcionario_id", func.id).eq("usado", false);
+      const { error } = await sb.from("codigos_recuperacao").insert({
+        funcionario_id: func.id,
+        codigo_hash: await sha256Hex(codigo),
+        expira_em: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      });
+      if (error) { console.error("Não foi possível gerar código de recuperação:", error.message); return json(generico); }
+      await enviarEmail(func.email, "Facial Doctor - código de recuperação de senha", htmlRecuperacao(func.usuario, codigo));
+      return json(generico);
+    }
+    if (action === "reset-password") {
+      const alvo = String(usuario || "").trim();
+      const codigo = String(body.codigo || "").replace(/\D/g, "");
+      const nova = String(body.nova_senha || "");
+      const invalido = { ok: false, error: "Código inválido ou expirado. Peça um novo código e tente de novo." };
+      if (!alvo || !/^\d{6}$/.test(codigo)) return json(invalido, 400);
+      if (nova.length < 6) return json({ ok: false, error: "A nova senha precisa ter ao menos 6 caracteres." }, 400);
+      const { data: func } = await sb.from("funcionarios").select("id, usuario").eq("usuario", alvo).maybeSingle();
+      if (!func) return json(invalido, 400);
+      const { data: row } = await sb.from("codigos_recuperacao")
+        .select("id, codigo_hash, expira_em, tentativas")
+        .eq("funcionario_id", func.id).eq("usado", false)
+        .order("criado_em", { ascending: false }).limit(1).maybeSingle();
+      if (!row || row.tentativas >= 5 || new Date(row.expira_em).getTime() < Date.now()) return json(invalido, 400);
+      if ((await sha256Hex(codigo)) !== row.codigo_hash) {
+        await sb.from("codigos_recuperacao").update({ tentativas: row.tentativas + 1 }).eq("id", row.id);
+        return json(invalido, 400);
+      }
+      await sb.from("codigos_recuperacao").update({ usado: true }).eq("funcionario_id", func.id).eq("usado", false);
+      const { error } = await sb.from("funcionarios")
+        .update({ senha_hash: bcrypt.hashSync(nova, 10), precisa_trocar_senha: false })
+        .eq("id", func.id);
+      if (error) return json({ ok: false, error: "Não foi possível salvar a nova senha." }, 500);
+      return json({ ok: true });
+    }
+
     if (!usuario || !senha) return json({ ok: false, error: "Digite usuário e senha." }, 400);
 
     if (action === "login") {
@@ -112,7 +186,7 @@ Deno.serve(async (req) => {
     const staff = await autenticar(usuario, senha);
     if (!staff) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
     const isAdmin = staff.papel === "admin";
-    const adminOnly = ["list-users", "add-user", "verify", "procs-edit", "wipe"];
+    const adminOnly = ["list-users", "add-user", "set-email", "verify", "procs-edit", "wipe"];
     if (adminOnly.includes(action) && !isAdmin) {
       return json({ ok: false, error: "Apenas o super usuário ADMIN pode fazer isso." }, 403);
     }
@@ -213,18 +287,32 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     if (action === "list-users") {
-      const { data } = await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha").order("usuario");
+      const { data } = await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha,email").order("usuario");
       return json({ ok: true, users: data || [] });
     }
     if (action === "add-user") {
       const novo = String(body.novo_usuario || "").trim();
       const papel = body.papel === "admin" ? "admin" : "funcionario";
       const senhaInicial = String(body.senha_inicial || "1234");
+      const email = String(body.email || "").trim().toLowerCase();
       if (!novo) return json({ ok: false, error: "Digite o usuário." }, 400);
+      if (email && !isEmail(email)) return json({ ok: false, error: "E-mail inválido." }, 400);
       const hash = bcrypt.hashSync(senhaInicial, 10);
-      const { error } = await sb.from("funcionarios").insert({ usuario: novo, senha_hash: hash, papel, precisa_trocar_senha: true });
+      const { error } = await sb.from("funcionarios").insert({ usuario: novo, senha_hash: hash, papel, precisa_trocar_senha: true, email: email || null });
       if (error) return json({ ok: false, error: "Não foi possível criar: " + error.message }, 500);
       return json({ ok: true });
+    }
+    if (action === "set-email") {
+      // Só admin (conferido acima): cadastra/edita o e-mail de recuperação.
+      const alvo = String(body.usuario_alvo || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!alvo) return json({ ok: false, error: "Usuário não informado." }, 400);
+      if (email && !isEmail(email)) return json({ ok: false, error: "E-mail inválido." }, 400);
+      const { data, error } = await sb.from("funcionarios")
+        .update({ email: email || null }).eq("usuario", alvo).select("usuario,email");
+      if (error) return json({ ok: false, error: "Não foi possível salvar o e-mail." }, 500);
+      if (!data || !data.length) return json({ ok: false, error: "Usuário não encontrado." }, 404);
+      return json({ ok: true, usuario: data[0].usuario, email: data[0].email });
     }
     if (action === "verify") return json({ ok: true }); // confirma senha do admin (ex.: zerar base)
     return json({ ok: false, error: "Ação desconhecida." }, 400);
