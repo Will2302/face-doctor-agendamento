@@ -355,9 +355,9 @@ async function loadProcedures(){
   const procBtn=(p,label)=> String(p.id).startsWith("fb")
     ? `<a class="btn small" style="margin-top:10px;text-align:center" href="https://wa.me/${WHATS}?text=${encodeURIComponent("Olá! Quero agendar "+p.nome+" na Facial Doctor.")}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`
     : `<button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">${label}</button>`;
-  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
-  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
-  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
