@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
 :root{--rose:#9d5c6e;--rose-d:#9d5c6e;--nude:#f9e8e4;--sage:#7d8b74;--gold:#b98d4f;--ink:#3d2c2c;--muted:#8a6f6f;--bg:#faf5f1;--card:#fff;--line:#eadbd2;--ok:#4c7a57;--err:#b3402e;--rose-soft:#f9e8e4;--footer-bg:#f6ece5;--halo:#f3d9cf;--font-display:'Playfair Display',Georgia,serif;--font-sans:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -212,6 +213,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD).</label>
     <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos enviado para o seu e-mail.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código por e-mail</button></div>
     <div id="bk-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
+    <div id="bk-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:16px"></div>
     <div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(2)">Voltar</button> <button class="btn" onclick="bkConfirm()">Confirmar agendamento</button></div></div>
   <div id="bk-step4" class="panel hidden"><h3>Agendamento recebido! 🎉</h3><div id="bk-summary"></div><p style="margin-top:12px">Você receberá a confirmação no WhatsApp. Para remarcar ou cancelar, use <b>Meus agendamentos</b>.</p><button class="btn" id="bk-wa" target="_blank">Confirmar no WhatsApp</button> <button class="btn ghost" onclick="bkReset()">Fazer outro agendamento</button></div>
 </section>
@@ -222,6 +224,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <label>E-mail ou CPF *</label><input id="my-id" placeholder="e-mail ou CPF">
     <div id="my-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
     <div id="my-msg" class="msg"></div>
+    <div id="my-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div>
     <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
   <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div>
     <h3>Meus dados</h3><div id="my-profile-msg" class="msg"></div>
@@ -232,7 +235,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <!-- ============ FUNCIONÁRIOS ============ -->
 <section id="view-funcionarios" class="view">
   <h2 style="color:var(--rose-d)">Área de funcionários</h2>
-  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;color:var(--muted);margin-top:10px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
+  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div id="st-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;color:var(--muted);margin-top:10px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
   <div id="st-change" class="panel hidden"><h3>Troca de senha obrigatória</h3><p style="color:var(--muted)">Por segurança, altere sua senha (e, se desejar, seu usuário) antes de continuar.</p><label>Novo usuário</label><input id="st-new-user"><label>Nova senha *</label><input id="st-new-pass" type="password"><label>Confirmar nova senha *</label><input id="st-new-pass2" type="password"><div id="st-change-msg" class="msg"></div><button class="btn" onclick="staffChangePassword()">Salvar e continuar</button></div>
   <div id="st-area" class="hidden">
     <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
@@ -255,8 +258,24 @@ const SUPABASE_ANON = "sb_publishable_JgM7SW5cBpG36hBLjChbKg_3b8QBPWQ";
 const EDGE_URL = SUPABASE_URL + "/functions/v1/enviar-codigo";
 /* Chama a Edge Function de códigos (send-code / verify-code).
    A chave anon é pública por desenho; o código nunca volta na resposta. */
-async function callEdge(action, identificador, codigo){
-  const r = await fetch(EDGE_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON}, body: JSON.stringify({action, identificador, codigo})});
+
+/* ===== CAPTCHA Cloudflare Turnstile ===== */
+const TURNSTILE_SITEKEY = "0x4AAAAAAGrelyXR8PK6drt4";
+const tsWidgets = {}, tsTokens = {};
+function renderTurnstile(key, elId){
+  if(tsWidgets[key] !== undefined) return;
+  if(!window.turnstile){ setTimeout(()=>renderTurnstile(key, elId), 400); return; }
+  const el = $(elId); if(!el) return;
+  tsWidgets[key] = window.turnstile.render(el, {sitekey:TURNSTILE_SITEKEY, theme:"light", language:"pt-BR",
+    callback:t=>{ tsTokens[key]=t; },
+    "expired-callback":()=>{ tsTokens[key]=""; },
+    "error-callback":()=>{ tsTokens[key]=""; }});
+}
+function tsToken(key){ return tsTokens[key] || ""; }
+function tsReset(key){ tsTokens[key]=""; if(window.turnstile && tsWidgets[key] !== undefined){ try{ window.turnstile.reset(tsWidgets[key]); }catch(e){} } }
+const TS_WAIT = "Aguarde a verificação de segurança terminar e tente de novo.";
+async function callEdge(action, identificador, codigo, turnstile_token){
+  const r = await fetch(EDGE_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON}, body: JSON.stringify({action, identificador, codigo, turnstile_token})});
   const j = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error || "Falha ao comunicar com o servidor de códigos.");
   return j;
@@ -278,7 +297,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showMsg(id, txt, kind){ const el=$(id); el.textContent=txt; el.className="msg show "+(kind||"info"); }
 function hideMsg(id){ $(id).className="msg"; }
-function go(view){ document.querySelectorAll("section.view").forEach(s=>s.classList.remove("active")); $("view-"+view).classList.add("active"); document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.nav===view)); window.scrollTo({top:0}); if(view==="procedimentos") loadProcedures(); if(view==="funcionarios") staffLoadBlocks(); }
+function go(view){ document.querySelectorAll("section.view").forEach(s=>s.classList.remove("active")); $("view-"+view).classList.add("active"); document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.nav===view)); window.scrollTo({top:0}); if(view==="procedimentos") loadProcedures(); if(view==="funcionarios"){ staffLoadBlocks(); renderTurnstile("staff","st-turnstile"); } if(view==="meus") renderTurnstile("my","my-turnstile"); }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
 function openModal(html){ $("modal-box").innerHTML=html; $("modal").classList.add("show"); }
 function closeModal(){ $("modal").classList.remove("show"); }
@@ -317,7 +336,7 @@ const onlyDigits = s => (s||"").replace(/\D/g,"");
 /* ================= AGENDAMENTO ================= */
 let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, codeSent:false};
 function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); renderCalendar(); }
-function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); }
+function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); if(n===3) renderTurnstile("bk","bk-turnstile"); }
 // Feriados nacionais fixos (mês-dia) e dias fechados (Natal e Ano Novo)
 const HOLIDAYS=["04-21","05-01","09-07","10-12","11-02","11-15","11-20"];
 const CLOSED_DAYS=["12-25","01-01"]; // Natal e Ano Novo: fechado
@@ -410,12 +429,13 @@ async function bkAutofill(){
 async function bkRequestCode(){
   const email=$("c-email").value.trim().toLowerCase();
   if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg("bk-msg","Digite um e-mail válido para receber o código.","err");
+  if(!tsToken("bk")) return showMsg("bk-msg",TS_WAIT,"err");
   try{
     showMsg("bk-msg","Enviando o código para o seu e-mail…","info");
-    await callEdge("send-code", email);
+    await callEdge("send-code", email, undefined, tsToken("bk")); tsReset("bk");
     bk.codeSent=true; $("bk-code-area").classList.remove("hidden");
     showMsg("bk-msg","Código enviado para "+email+". Confira sua caixa de entrada (e o spam).","ok");
-  }catch(e){ showMsg("bk-msg","Não foi possível enviar o código: "+(e.message||e),"err"); }
+  }catch(e){ tsReset("bk"); showMsg("bk-msg","Não foi possível enviar o código: "+(e.message||e),"err"); }
 }
 async function bkConfirm(){
   hideMsg("bk-msg");
@@ -424,6 +444,7 @@ async function bkConfirm(){
   const nome=$("c-nome").value.trim(), cpf=onlyDigits($("c-cpf").value), nasc=$("c-nasc").value, tel=$("c-tel").value.trim(), email=$("c-email").value.trim().toLowerCase(), obs=$("c-obs").value.trim();
   if(!nome||!validCPF(cpf)||!nasc||!tel||!email) return showMsg("bk-msg","Confira os dados: nome, CPF válido, nascimento, telefone e e-mail são obrigatórios.","err");
   if(!$("c-lgpd").checked) return showMsg("bk-msg","É preciso autorizar o uso dos dados (LGPD).","err");
+  if(!tsToken("bk")) return showMsg("bk-msg",TS_WAIT,"err");
   if(bk.needsCode && !clienteToken){
     if(!bk.codeSent) return showMsg("bk-msg","Clique em \u201cEnviar código por e-mail\u201d e digite o código de 6 dígitos.","err");
     const codigoDigitado=$("bk-code-in").value.trim();
@@ -435,12 +456,12 @@ async function bkConfirm(){
     }catch(e){ return showMsg("bk-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
   }
   try{
-    await callCliente({action:"book",token:clienteToken||undefined,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
+    await callCliente({action:"book",turnstile_token:tsToken("bk"),token:clienteToken||undefined,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
     $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p><p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
     const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
-    bkStep(4);
-  }catch(e){
+    tsReset("bk"); bkStep(4);
+  }catch(e){ tsReset("bk");
     if(String(e.message||e).includes("já tem cadastro")){ bk.needsCode=true; $("bk-login-box").classList.remove("hidden"); }
     showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e),"err");
   }
@@ -459,10 +480,11 @@ async function myRequestCode(resend){
     const r=await callCliente({action:"lookup",cpf:isMail?undefined:digits,email:isMail?id.toLowerCase():undefined});
     if(!r.existe) return showMsg("my-msg","Cliente não cadastrado. Realize um agendamento agora para realizar seu procedimento e concluir seu cadastro.","err");
   }catch(e){ return showMsg("my-msg","Não foi possível buscar o cadastro: "+(e.message||e),"err"); }
+  if(!tsToken("my")) return showMsg("my-msg",TS_WAIT,"err");
   try{
     showMsg("my-msg","Enviando o código para o seu e-mail…","info");
-    await callEdge("send-code", isMail?id.toLowerCase():digits);
-  }catch(e){ return showMsg("my-msg",String(e.message||e),"err"); }
+    await callEdge("send-code", isMail?id.toLowerCase():digits, undefined, tsToken("my")); tsReset("my");
+  }catch(e){ tsReset("my"); return showMsg("my-msg",String(e.message||e),"err"); }
   my.email=isMail?id.toLowerCase():null; my.id=isMail?id.toLowerCase():digits; my.codeExp=Date.now()+10*60*1000;
   $("my-code-area").classList.remove("hidden");
   $("my-btn-code").classList.add("hidden"); $("my-btn-enter").classList.remove("hidden");
@@ -541,15 +563,16 @@ let staffPass=null; // fica só na memória da sessão, para ações de admin no
 async function staffLogin(){
   const user=$("st-user").value.trim(), pass=$("st-pass").value; hideMsg("st-msg");
   if(!user||!pass) return showMsg("st-msg","Digite usuário e senha.","err");
+  if(!tsToken("staff")) return showMsg("st-msg",TS_WAIT,"err");
   try{
-    const data=await callPainel({action:"login",usuario:user,senha:pass});
+    const data=await callPainel({action:"login",usuario:user,senha:pass,turnstile_token:tsToken("staff")}); tsReset("staff");
     if(!data.ok) return showMsg("st-msg",data.error||"Usuário ou senha incorretos.","err");
     staff={usuario:data.usuario,papel:data.papel,precisa_trocar_senha:data.precisa_trocar_senha};
     staffPass=pass;
     $("st-login").classList.add("hidden");
     if(data.precisa_trocar_senha){ $("st-new-user").value=data.usuario; $("st-change").classList.remove("hidden"); }
     else staffEnter();
-  }catch(e){ showMsg("st-msg","Não foi possível entrar agora. Tente de novo em instantes.","err"); }
+  }catch(e){ tsReset("staff"); showMsg("st-msg","Não foi possível entrar agora. Tente de novo em instantes.","err"); }
 }
 function staffEnter(){
   $("st-change").classList.add("hidden"); $("st-area").classList.remove("hidden");
@@ -573,7 +596,7 @@ async function staffChangePassword(){
 }
 function staffLogout(){
   staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
-  $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg");
+  $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
 }
 async function staffLoadAgenda(){
   const d=$("st-date").value; if(!d||!staff) return;
