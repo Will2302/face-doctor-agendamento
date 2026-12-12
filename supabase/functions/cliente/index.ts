@@ -63,14 +63,19 @@ async function clienteDaSessao(token: unknown) {
   return cliente || null;
 }
 
-async function intervalosOcupados(de: string, ate: string) {
+// Agenda por profissional: com profissional_id, ocupam os agendamentos
+// daquele profissional E os sem profissional (bloqueio geral). Sem
+// profissional_id ("sem preferência"/consulta geral), todos ocupam.
+async function intervalosOcupados(de: string, ate: string, profissionalId?: string | null) {
   const busy: { data: string; inicio: string; fim: string }[] = [];
-  const { data: ag } = await sb
+  let q = sb
     .from("agendamentos")
-    .select("data, hora")
+    .select("data, hora, profissional_id")
     .gte("data", de)
     .lte("data", ate)
     .not("status", "eq", "cancelado");
+  if (profissionalId) q = q.or(`profissional_id.eq.${profissionalId},profissional_id.is.null`);
+  const { data: ag } = await q;
   for (const a of ag || []) {
     const ini = horaParaMin(a.hora);
     busy.push({ data: a.data, inicio: minParaHora(ini), fim: minParaHora(ini + DUR) });
@@ -90,15 +95,19 @@ async function intervalosOcupados(de: string, ate: string) {
   return busy;
 }
 
-async function temConflito(data: string, hora: string, ignorarId?: string): Promise<boolean> {
+async function temConflito(data: string, hora: string, ignorarId?: string, profissionalId?: string | null): Promise<boolean> {
   const t = horaParaMin(hora);
   const { data: ag } = await sb
     .from("agendamentos")
-    .select("id, hora")
+    .select("id, hora, profissional_id")
     .eq("data", data)
     .not("status", "eq", "cancelado");
   for (const a of ag || []) {
     if (ignorarId && a.id === ignorarId) continue;
+    // Com profissional escolhido, só conflitam o mesmo profissional e os
+    // agendamentos sem profissional (bloqueio geral). Sem profissional
+    // escolhido, qualquer agendamento no horário conflita.
+    if (profissionalId && a.profissional_id && a.profissional_id !== profissionalId) continue;
     const s = horaParaMin(a.hora);
     if (t < s + DUR && t + DUR + GAP > s) return true;
   }
@@ -187,6 +196,17 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
 
   try {
+    // ---------- PROFISSIONAIS ATIVOS (público) ----------
+    if (action === "professionals") {
+      const { data, error } = await sb
+        .from("profissionais")
+        .select("id, nome, especialidade")
+        .eq("ativo", true)
+        .order("nome");
+      if (error) return json({ ok: false, error: "Não foi possível carregar os profissionais." }, 500);
+      return json({ ok: true, profissionais: data || [] });
+    }
+
     // ---------- HORÁRIOS OCUPADOS (público, sem dados pessoais) ----------
     if (action === "busy") {
       const de = String(body.de || body.data || "");
@@ -194,7 +214,11 @@ Deno.serve(async (req: Request) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(de) || !/^\d{4}-\d{2}-\d{2}$/.test(ate)) {
         return json({ ok: false, error: "Informe a data." }, 400);
       }
-      return json({ ok: true, busy: await intervalosOcupados(de, ate) });
+      const profissionalId = body.profissional_id ? String(body.profissional_id) : null;
+      if (profissionalId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profissionalId)) {
+        return json({ ok: false, error: "Profissional inválido." }, 400);
+      }
+      return json({ ok: true, busy: await intervalosOcupados(de, ate, profissionalId) });
     }
 
     // ---------- EXISTE CADASTRO? (só sim/não, nenhum dado) ----------
@@ -213,6 +237,7 @@ Deno.serve(async (req: Request) => {
     if (action === "book") {
       if (!(await verifyTurnstile(body.turnstile_token))) return json({ ok: false, error: TS_ERROR }, 400);
       const procedimentoId = String(body.procedimento_id || "");
+      const profissionalId = body.profissional_id ? String(body.profissional_id) : null;
       const data = String(body.data || "");
       const hora = String(body.hora || "").slice(0, 5);
       const obs = body.observacoes ? String(body.observacoes).slice(0, 500) : null;
@@ -238,7 +263,18 @@ Deno.serve(async (req: Request) => {
         .eq("ativo", true)
         .maybeSingle();
       if (!proc) return json({ ok: false, error: "Procedimento não encontrado." }, 404);
-      if (await temConflito(data, hora)) {
+      let profissionalNome: string | null = null;
+      if (profissionalId) {
+        const { data: prof } = await sb
+          .from("profissionais")
+          .select("id, nome")
+          .eq("id", profissionalId)
+          .eq("ativo", true)
+          .maybeSingle();
+        if (!prof) return json({ ok: false, error: "Profissional não encontrado ou indisponível. Escolha outro profissional." }, 404);
+        profissionalNome = prof.nome;
+      }
+      if (await temConflito(data, hora, undefined, profissionalId)) {
         return json({ ok: false, error: "Este horário acabou de ser ocupado. Escolha outro horário." }, 409);
       }
       const { data: porCpf } = await sb.from("clientes").select("id").eq("cpf", cpf).maybeSingle();
@@ -270,15 +306,16 @@ Deno.serve(async (req: Request) => {
       }
       const { data: ag, error: e2 } = await sb
         .from("agendamentos")
-        .insert({ cliente_id: clienteId, procedimento_id: procedimentoId, data, hora: hora + ":00", status: "pendente", observacoes: obs })
+        .insert({ cliente_id: clienteId, procedimento_id: procedimentoId, profissional_id: profissionalId, data, hora: hora + ":00", status: "pendente", observacoes: obs })
         .select("id")
         .single();
       if (e2 || !ag) return json({ ok: false, error: "Não foi possível concluir o agendamento." }, 500);
       await enviarEmail(clienteEmail, "Facial Doctor - agendamento recebido",
         htmlAviso("Agendamento recebido", "Recebemos o seu agendamento e ele está aguardando a confirmação da clínica.",
           clienteNome, proc.nome || "Procedimento", data, hora,
+          (profissionalNome ? `<p>Profissional: <b>${escHtml(profissionalNome)}</b></p>` : "") +
           "<p>Chegue <b>10 minutos antes</b> do horário. Se precisar remarcar ou cancelar, faça isso em <b>Meus agendamentos</b> no site, até 24 horas antes.</p>"));
-      return json({ ok: true, agendamento_id: ag.id });
+      return json({ ok: true, agendamento_id: ag.id, profissional_nome: profissionalNome });
     }
 
     // ---------- AÇÕES COM SESSÃO ----------
@@ -308,10 +345,15 @@ Deno.serve(async (req: Request) => {
     if (action === "my") {
       const { data: agendamentos } = await sb
         .from("agendamentos")
-        .select("*, procedimentos(nome, preco)")
+        .select("*, procedimentos(nome, preco), profissionais(nome, especialidade)")
         .eq("cliente_id", cliente.id)
         .order("data", { ascending: false });
-      return json({ ok: true, cliente, agendamentos: agendamentos || [] });
+      const lista = (agendamentos || []).map((a: any) => ({
+        ...a,
+        profissional_nome: a.profissionais?.nome || null,
+        profissional_especialidade: a.profissionais?.especialidade || null,
+      }));
+      return json({ ok: true, cliente, agendamentos: lista });
     }
 
     if (action === "cancel" || action === "reschedule") {
@@ -342,7 +384,7 @@ Deno.serve(async (req: Request) => {
       if (instante(data, hora) < Date.now() + 90 * 60 * 1000) {
         return json({ ok: false, error: "Escolha um horário com pelo menos 1h30 de antecedência." }, 400);
       }
-      if (await temConflito(data, hora, ag.id)) {
+      if (await temConflito(data, hora, ag.id, ag.profissional_id || null)) {
         return json({ ok: false, error: "Este horário está ocupado. Escolha outro horário." }, 409);
       }
       const { error } = await sb

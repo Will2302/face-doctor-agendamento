@@ -206,7 +206,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div class="steps"><div class="step on" id="st1">1 · Procedimento</div><div class="step" id="st2">2 · Data e horário</div><div class="step" id="st3">3 · Seus dados</div><div class="step" id="st4">4 · Confirmação</div></div>
   <div id="bk-msg" class="msg"></div>
   <div id="bk-step1" class="panel"><h3>Escolha o procedimento</h3><div id="bk-procs" class="cards"></div></div>
-  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
+  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><label>Profissional</label><select id="bk-prof" onchange="bkPickProf(this.value)"><option value="">Sem preferência</option></select><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
   <div id="bk-step3" class="panel hidden"><h3>Seus dados</h3>
     <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
@@ -246,8 +246,9 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div id="st-change" class="panel hidden"><h3>Troca de senha obrigatória</h3><p style="color:var(--muted)">Por segurança, altere sua senha (e, se desejar, seu usuário) antes de continuar.</p><label>Novo usuário</label><input id="st-new-user"><label>Nova senha *</label><input id="st-new-pass" type="password"><label>Confirmar nova senha *</label><input id="st-new-pass2" type="password"><div id="st-change-msg" class="msg"></div><button class="btn" onclick="staffChangePassword()">Salvar e continuar</button></div>
   <div id="st-area" class="hidden">
     <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
-    <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
+    <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><label>Profissional</label><select id="st-prof-filter"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
+    <div class="panel" id="st-profs-panel"><h3>Profissionais</h3><div id="st-profs"></div><div class="row"><div><label>Nome do profissional</label><input id="np-nome" placeholder="Ex.: Dra. Exemplo"></div><div><label>Especialidade</label><input id="np-esp" placeholder="Ex.: Harmonização facial"></div></div><button class="btn small" onclick="staffAddProfessional()">Adicionar profissional</button><p style="font-size:13px;color:var(--muted);margin-top:8px">Os profissionais ativos aparecem para a cliente escolher no agendamento. Desativar não apaga os agendamentos já marcados.</p></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
     <div class="panel"><h3>Horários bloqueados</h3><div class="row"><div><label>Data</label><input id="bl-data" type="date"></div><div><label>Motivo</label><input id="bl-motivo" placeholder="Ex.: Feriado"></div></div><div class="row"><div><label>Início</label><input id="bl-ini" type="time" value="10:00"></div><div><label>Fim</label><input id="bl-fim" type="time" value="22:00"></div></div><button class="btn small" onclick="staffAddBlock()">Adicionar bloqueio</button><div id="st-blocks"></div></div>
     <div class="panel" id="st-users-panel"><h3>Usuários</h3><div id="st-users"></div><div class="row"><div><label>Novo usuário</label><input id="nu-user"></div><div><label>Papel</label><select id="nu-role"><option value="funcionario">Funcionário</option><option value="admin">Admin</option></select></div></div><label>E-mail de recuperação de senha (opcional)</label><input id="nu-email" type="email" placeholder="nome@exemplo.com"><label>Nova senha (inicial 1234 se vazio)</label><input id="nu-pass" type="password" placeholder="1234"><button class="btn small" onclick="staffAddUser()">Adicionar usuário</button><p style="font-size:13px;color:var(--muted);margin-top:8px">O e-mail é usado no “Esqueci minha senha” do login da equipe. Cadastre o e-mail de cada usuário na tabela acima.</p></div>
@@ -363,8 +364,28 @@ $("c-email").addEventListener("blur",()=>bkAutofill());
 function validCPF(c){ c=c.replace(/\D/g,""); if(c.length!==11||/^(\d)\1+$/.test(c)) return false; let s=0; for(let i=0;i<9;i++) s+=+c[i]*(10-i); let d=11-(s%11); if(d>=10)d=0; if(d!==+c[9]) return false; s=0; for(let i=0;i<10;i++) s+=+c[i]*(11-i); d=11-(s%11); if(d>=10)d=0; return d===+c[10]; }
 const onlyDigits = s => (s||"").replace(/\D/g,"");
 /* ================= AGENDAMENTO ================= */
-let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, codeSent:false};
-function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); renderCalendar(); }
+let bk = {proc:null, date:null, time:null, cliente:null, needsCode:false, codeSent:false, profissional_id:null, profissional_nome:null};
+let PROFESSIONALS = [];
+async function loadProfessionals(){
+  try{
+    const r=await callCliente({action:"professionals"});
+    PROFESSIONALS=r.profissionais||[];
+  }catch(e){ PROFESSIONALS=[]; }
+  const sel=$("bk-prof"); if(!sel) return;
+  const atual=bk.profissional_id||"";
+  sel.innerHTML='<option value="">Sem preferência</option>'+PROFESSIONALS.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}${p.especialidade?" — "+esc(p.especialidade):""}</option>`).join("");
+  sel.value=atual;
+  if(sel.value!==atual){ bk.profissional_id=null; bk.profissional_nome=null; }
+}
+function bkPickProf(id){
+  const p=PROFESSIONALS.find(x=>String(x.id)===String(id));
+  bk.profissional_id=p?p.id:null;
+  bk.profissional_nome=p?p.nome:null;
+  bk.time=null; $("bk-to3").disabled=true;
+  renderCalendar();
+  if(bk.date) renderTimes();
+}
+function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); loadProfessionals(); renderCalendar(); }
 function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); if(n===3) renderTurnstile("bk","bk-turnstile"); }
 // Feriados nacionais fixos (mês-dia) e dias fechados (Natal e Ano Novo)
 const HOLIDAYS=["04-21","05-01","09-07","10-12","11-02","11-15","11-20"];
@@ -409,7 +430,7 @@ async function findNearest(){
   const end=new Date(today); end.setDate(end.getDate()+30);
   let busyByDate={};
   try{
-    const r=await callCliente({action:"busy",de:isoDate(today),ate:isoDate(end)});
+    const r=await callCliente({action:"busy",de:isoDate(today),ate:isoDate(end),profissional_id:bk.profissional_id||undefined});
     (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); (busyByDate[b.data]=busyByDate[b.data]||[]).push([h1*60+m1,h2*60+m2]); });
   }catch(e){ /* sem servidor: considera tudo livre */ }
   for(let i=0;i<=30;i++){ const d=new Date(today); d.setDate(d.getDate()+i);
@@ -434,7 +455,7 @@ async function renderTimes(){
   const {open,close}=hrs; const dateStr=isoDate(bk.date);
   let busy=[];
   try{
-    const r=await callCliente({action:"busy",data:dateStr});
+    const r=await callCliente({action:"busy",data:dateStr,profissional_id:bk.profissional_id||undefined});
     (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
   }catch(e){ /* sem servidor: mostra todos os horários */ }
   box.innerHTML="";
@@ -485,9 +506,9 @@ async function bkConfirm(){
     }catch(e){ return showMsg("bk-msg","Não foi possível validar o código: "+(e.message||e),"err"); }
   }
   try{
-    await callCliente({action:"book",turnstile_token:tsToken("bk"),token:clienteToken||undefined,procedimento_id:bk.proc.id,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
-    $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p><p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
-    const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
+    await callCliente({action:"book",turnstile_token:tsToken("bk"),token:clienteToken||undefined,procedimento_id:bk.proc.id,profissional_id:bk.profissional_id||undefined,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
+    $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p>${bk.profissional_nome?`<p>🩺 ${esc(bk.profissional_nome)}</p>`:""}<p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
+    const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}${bk.profissional_nome?" com "+bk.profissional_nome:""}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
     tsReset("bk"); bkStep(4);
   }catch(e){ tsReset("bk");
@@ -495,7 +516,7 @@ async function bkConfirm(){
     showMsg("bk-msg","Não foi possível concluir o agendamento: "+(e.message||e),"err");
   }
 }
-function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,codeSent:false}; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
+function bkReset(){ bk={proc:null,date:null,time:null,cliente:null,needsCode:false,codeSent:false,profissional_id:null,profissional_nome:null}; if($("bk-prof")) $("bk-prof").value=""; ["c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs"].forEach(id=>$(id).value=""); $("c-lgpd").checked=false; $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); bkStep(1); }
 </script>
 <script>
 /* ================= MEUS AGENDAMENTOS ================= */
@@ -550,8 +571,8 @@ async function myLoad(){
     const now=new Date();
     const rows=data.map(a=>{
       const dt=new Date(a.data+"T"+a.hora); const canChange=(dt-now)>24*60*60*1000 && a.status!=="cancelado" && a.status!=="concluído";
-      return `<tr><td>${esc(a.procedimentos?.nome||"")}</td><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")} ${String(a.hora).slice(0,5)}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${canChange?`<button class="btn small ghost" onclick="myReschedule('${a.id}')">Remarcar</button> <button class="btn small danger" onclick="myCancel('${a.id}')">Cancelar</button>`:""}</td></tr>`; }).join("");
-    $("my-list").innerHTML=`<h3>Seus agendamentos</h3><table><tr><th>Procedimento</th><th>Data/Hora</th><th>Status</th><th>Ações</th></tr>${rows||'<tr><td colspan="4">Nenhum agendamento ainda.</td></tr>'}</table>`;
+      return `<tr><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissional_nome||a.profissionais?.nome||"Sem preferência")}</td><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")} ${String(a.hora).slice(0,5)}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${canChange?`<button class="btn small ghost" onclick="myReschedule('${a.id}')">Remarcar</button> <button class="btn small danger" onclick="myCancel('${a.id}')">Cancelar</button>`:""}</td></tr>`; }).join("");
+    $("my-list").innerHTML=`<h3>Seus agendamentos</h3><table><tr><th>Procedimento</th><th>Profissional</th><th>Data/Hora</th><th>Status</th><th>Ações</th></tr>${rows||'<tr><td colspan="5">Nenhum agendamento ainda.</td></tr>'}</table>`;
     const cut=new Date(); cut.setMonth(cut.getMonth()-24);
     const hist=data.filter(a=>new Date(a.data)>=cut);
     $("my-history").innerHTML=`<h3>Histórico (últimos 24 meses)</h3><p style="font-size:14px">${hist.length} atendimento(s) registrado(s) nos últimos 24 meses.</p>`;
@@ -660,11 +681,12 @@ function staffEnter(){
   $("st-warn").innerHTML = staff.precisa_trocar_senha ? '<div class="badge-warn">⚠️ Troque sua senha no primeiro acesso.</div>' : "";
   const isAdmin = staff.papel==="admin";
   $("st-users-panel").style.display = isAdmin ? "" : "none";
+  $("st-profs-panel").style.display = isAdmin ? "" : "none";
   $("st-wipe-area").innerHTML = isAdmin
     ? '<button class="btn danger" onclick="wipeStep1()">Zerar base de dados</button>'
     : '<p style="font-size:14px;color:var(--muted)">Somente o super usuário ADMIN pode zerar a base.</p>';
   const d=new Date(); $("st-date").value=isoDate(d);
-  staffLoadAgenda(); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers();
+  staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers();
 }
 async function staffChangePassword(){
   const nu=$("st-new-user").value.trim(), p1=$("st-new-pass").value, p2=$("st-new-pass2").value;
@@ -680,18 +702,18 @@ function staffLogout(){
 }
 async function staffLoadAgenda(){
   const d=$("st-date").value; if(!d||!staff) return;
-  const r=await callPainelStaff("agenda",{data:d});
+  const r=await callPainelStaff("agenda",{data:d,profissional_id:$("st-prof-filter").value||undefined});
   if(!r.ok){ $("st-agenda").innerHTML="<p>Não foi possível carregar a agenda.</p>"; return; }
   const data=r.agendamentos||[];
-  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos neste dia.</td></tr>'}</table>`;
+  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6">Sem agendamentos neste dia.</td></tr>'}</table>`;
 }
 async function staffSetStatus(id,status){ const r=await callPainelStaff("set-status",{id,status}); if(!r.ok) alert(r.error||"Não foi possível atualizar."); staffLoadAgenda(); }
 async function staffWeek(){
   const inicio=$("st-date").value; if(!inicio||!staff) return;
   const start=new Date(inicio+"T12:00:00"); const end=new Date(start); end.setDate(end.getDate()+6);
-  const r=await callPainelStaff("week",{inicio});
+  const r=await callPainelStaff("week",{inicio,profissional_id:$("st-prof-filter").value||undefined});
   const data=r.ok?(r.agendamentos||[]):[];
-  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Status</th></tr>${data.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="5">Sem agendamentos na semana.</td></tr>'}</table>`;
+  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th></tr>${data.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="6">Sem agendamentos na semana.</td></tr>'}</table>`;
 }
 async function staffSearchClients(){
   const q=$("st-search").value.trim().toLowerCase(); if(!q||!staff) return;
@@ -705,7 +727,40 @@ async function staffClientDetail(id){
   const c=r.cliente, ag=r.agendamentos||[];
   const cut=new Date(); cut.setMonth(cut.getMonth()-24);
   const hist=ag.filter(a=>new Date(a.data)>=cut);
-  $("st-client-detail").innerHTML=`<div class="panel"><h3>${esc(c.nome_completo)}</h3><p>CPF: ${esc(c.cpf||"")} · Nasc.: ${esc(c.data_nascimento||"")} · Tel.: ${esc(c.telefone||"")} · E-mail: ${esc(c.email||"")}</p><h3>Histórico (últimos 24 meses) — ${hist.length} atendimento(s)</h3><table><tr><th>Data</th><th>Procedimento</th><th>Status</th></tr>${hist.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="3">Sem atendimentos nos últimos 24 meses.</td></tr>'}</table></div>`;
+  $("st-client-detail").innerHTML=`<div class="panel"><h3>${esc(c.nome_completo)}</h3><p>CPF: ${esc(c.cpf||"")} · Nasc.: ${esc(c.data_nascimento||"")} · Tel.: ${esc(c.telefone||"")} · E-mail: ${esc(c.email||"")}</p><h3>Histórico (últimos 24 meses) — ${hist.length} atendimento(s)</h3><table><tr><th>Data</th><th>Procedimento</th><th>Profissional</th><th>Status</th></tr>${hist.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="4">Sem atendimentos nos últimos 24 meses.</td></tr>'}</table></div>`;
+}
+let staffProfessionals=[];
+async function staffLoadProfessionals(){
+  if(!staff) return;
+  const r=await callPainelStaff("professionals-list");
+  staffProfessionals=r.ok?(r.profissionais||[]):[];
+  const filtro=$("st-prof-filter"); const atual=filtro.value;
+  filtro.innerHTML='<option value="">Todos os profissionais</option><option value="sem">Sem profissional</option>'+staffProfessionals.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}${p.ativo?"":" (inativo)"}</option>`).join("");
+  filtro.value=[...filtro.options].some(o=>o.value===atual)?atual:"";
+  if(staff.papel!=="admin") return;
+  $("st-profs").innerHTML=`<table><tr><th>Nome</th><th>Especialidade</th><th>Ativo?</th><th>Ações</th></tr>${staffProfessionals.map((p,i)=>`<tr><td><input id="pr-nome-${i}" value="${esc(p.nome)}" style="min-width:150px"></td><td><input id="pr-esp-${i}" value="${esc(p.especialidade||"")}" placeholder="Especialidade" style="min-width:150px"></td><td>${p.ativo?"Sim":"Não"}</td><td><button class="btn small ghost" onclick="staffEditProfessional(${i})">Salvar</button> <button class="btn small ${p.ativo?"danger":""}" onclick="staffToggleProfessional(${i})">${p.ativo?"Desativar":"Ativar"}</button></td></tr>`).join("")||'<tr><td colspan="4">Nenhum profissional cadastrado.</td></tr>'}</table>`;
+}
+async function staffAddProfessional(){
+  const nome=$("np-nome").value.trim(), especialidade=$("np-esp").value.trim();
+  if(!nome) return alert("Digite o nome do profissional.");
+  const r=await callPainelStaff("professional-add",{nome,especialidade});
+  if(!r.ok) return alert(r.error||"Não foi possível adicionar o profissional.");
+  ["np-nome","np-esp"].forEach(i=>$(i).value="");
+  await staffLoadProfessionals(); loadProfessionals();
+}
+async function staffEditProfessional(i){
+  const p=staffProfessionals[i]; if(!p) return;
+  const nome=$("pr-nome-"+i).value.trim(), especialidade=$("pr-esp-"+i).value.trim();
+  if(!nome) return alert("Digite o nome do profissional.");
+  const r=await callPainelStaff("professional-edit",{id:p.id,nome,especialidade});
+  if(!r.ok) return alert(r.error||"Não foi possível salvar o profissional.");
+  await staffLoadProfessionals(); loadProfessionals();
+}
+async function staffToggleProfessional(i){
+  const p=staffProfessionals[i]; if(!p) return;
+  const r=await callPainelStaff("professional-toggle",{id:p.id,ativo:!p.ativo});
+  if(!r.ok) return alert(r.error||"Não foi possível atualizar o profissional.");
+  await staffLoadProfessionals(); loadProfessionals();
 }
 async function staffLoadProcs(){
   await loadProcedures();

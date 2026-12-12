@@ -232,15 +232,20 @@ Deno.serve(async (req) => {
     const staff = await autenticar(usuario, senha);
     if (!staff) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
     const isAdmin = staff.papel === "admin";
-    const adminOnly = ["list-users", "add-user", "set-email", "verify", "procs-edit", "wipe"];
+    const adminOnly = ["list-users", "add-user", "set-email", "verify", "procs-edit", "wipe", "professional-add", "professional-edit", "professional-toggle"];
     if (adminOnly.includes(action) && !isAdmin) {
       return json({ ok: false, error: "Apenas o super usuário ADMIN pode fazer isso." }, 403);
     }
 
     if (action === "agenda") {
-      const { data, error } = await sb.from("agendamentos")
-        .select("*, clientes(nome_completo, telefone), procedimentos(nome)")
-        .eq("data", String(body.data || "")).order("hora");
+      let q = sb.from("agendamentos")
+        .select("*, clientes(nome_completo, telefone), procedimentos(nome), profissionais(nome, especialidade)")
+        .eq("data", String(body.data || ""));
+      // Filtro opcional: id do profissional, "sem" = sem profissional, vazio = todos.
+      const filtroProf = String(body.profissional_id || "");
+      if (filtroProf === "sem") q = q.is("profissional_id", null);
+      else if (filtroProf) q = q.eq("profissional_id", filtroProf);
+      const { data, error } = await q.order("hora");
       if (error) return json({ ok: false, error: "Não foi possível carregar a agenda." }, 500);
       return json({ ok: true, agendamentos: data || [] });
     }
@@ -249,9 +254,13 @@ Deno.serve(async (req) => {
       const fim = new Date(inicio + "T12:00:00");
       fim.setDate(fim.getDate() + 6);
       const fimStr = fim.getFullYear() + "-" + String(fim.getMonth() + 1).padStart(2, "0") + "-" + String(fim.getDate()).padStart(2, "0");
-      const { data, error } = await sb.from("agendamentos")
-        .select("*, clientes(nome_completo), procedimentos(nome)")
-        .gte("data", inicio).lte("data", fimStr).order("data").order("hora");
+      let qw = sb.from("agendamentos")
+        .select("*, clientes(nome_completo), procedimentos(nome), profissionais(nome, especialidade)")
+        .gte("data", inicio).lte("data", fimStr);
+      const filtroProfW = String(body.profissional_id || "");
+      if (filtroProfW === "sem") qw = qw.is("profissional_id", null);
+      else if (filtroProfW) qw = qw.eq("profissional_id", filtroProfW);
+      const { data, error } = await qw.order("data").order("hora");
       if (error) return json({ ok: false, error: "Não foi possível carregar a agenda." }, 500);
       return json({ ok: true, agendamentos: data || [] });
     }
@@ -294,7 +303,7 @@ Deno.serve(async (req) => {
       const { data: cliente } = await sb.from("clientes").select("*").eq("id", String(body.id || "")).maybeSingle();
       if (!cliente) return json({ ok: false, error: "Cliente não encontrado." }, 404);
       const { data: agendamentos } = await sb.from("agendamentos")
-        .select("*, procedimentos(nome)")
+        .select("*, procedimentos(nome), profissionais(nome, especialidade)")
         .eq("cliente_id", cliente.id).order("data", { ascending: false });
       return json({ ok: true, cliente, agendamentos: agendamentos || [] });
     }
@@ -331,6 +340,44 @@ Deno.serve(async (req) => {
       const e2 = await sb.from("clientes").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       if (e2.error) return json({ ok: false, error: "Não foi possível zerar: " + e2.error.message }, 500);
       return json({ ok: true });
+    }
+    if (action === "professionals-list") {
+      // Qualquer funcionário lista (filtro da agenda); gerenciar é só admin.
+      const { data, error } = await sb.from("profissionais")
+        .select("id, nome, especialidade, ativo, criado_em").order("nome");
+      if (error) return json({ ok: false, error: "Não foi possível carregar os profissionais." }, 500);
+      return json({ ok: true, profissionais: data || [] });
+    }
+    if (action === "professional-add") {
+      const nome = String(body.nome || "").trim();
+      const especialidade = String(body.especialidade || "").trim();
+      if (!nome) return json({ ok: false, error: "Digite o nome do profissional." }, 400);
+      const { data, error } = await sb.from("profissionais")
+        .insert({ nome, especialidade: especialidade || null, ativo: true })
+        .select("id, nome, especialidade, ativo").single();
+      if (error || !data) return json({ ok: false, error: "Não foi possível adicionar o profissional." }, 500);
+      return json({ ok: true, profissional: data });
+    }
+    if (action === "professional-edit") {
+      const nome = String(body.nome || "").trim();
+      const especialidade = String(body.especialidade || "").trim();
+      if (!nome) return json({ ok: false, error: "Digite o nome do profissional." }, 400);
+      const { data, error } = await sb.from("profissionais")
+        .update({ nome, especialidade: especialidade || null })
+        .eq("id", String(body.id || ""))
+        .select("id, nome, especialidade, ativo");
+      if (error) return json({ ok: false, error: "Não foi possível salvar o profissional." }, 500);
+      if (!data || !data.length) return json({ ok: false, error: "Profissional não encontrado." }, 404);
+      return json({ ok: true, profissional: data[0] });
+    }
+    if (action === "professional-toggle") {
+      const { data, error } = await sb.from("profissionais")
+        .update({ ativo: !!body.ativo })
+        .eq("id", String(body.id || ""))
+        .select("id, nome, especialidade, ativo");
+      if (error) return json({ ok: false, error: "Não foi possível atualizar o profissional." }, 500);
+      if (!data || !data.length) return json({ ok: false, error: "Profissional não encontrado." }, 404);
+      return json({ ok: true, profissional: data[0] });
     }
     if (action === "list-users") {
       const { data } = await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha,email").order("usuario");
