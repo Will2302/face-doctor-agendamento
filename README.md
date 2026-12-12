@@ -40,3 +40,56 @@ Supabase e confirme que a leitura de procedimentos funciona.
 - O login de funcionários lê o hash bcrypt via chave anon (necessário para verificar a senha no navegador, num site estático). Para produção ideal, mover a verificação para uma Edge Function com service_role.
 - O código de 6 dígitos é simulação (exibido na tela). CAPTCHA e envio real por SMS/e-mail dependem de servidor/serviço de envio — fora do escopo deste deploy estático.
 - O site não foi testado com um navegador real (apenas validação de sintaxe e de conexão). Teste o fluxo completo após o deploy.
+
+## Backup do banco
+
+O plano gratuito do Supabase **não tem backup automático**. Para cobrir isso,
+a Edge Function `backup` exporta um JSON com as tabelas principais
+(`clientes`, `procedimentos`, `funcionarios` sem `senha_hash`,
+`agendamentos`, `bloqueios`) e um agendamento semanal da Muse chama essa
+função e guarda o arquivo. Códigos de validação/recuperação e sessões ficam
+de fora de propósito (são temporários).
+
+### Como funciona
+
+1. No Supabase, em Edge Functions → Secrets, crie o segredo `BACKUP_SECRET`
+   com um valor longo e aleatório (nunca coloque esse valor no repositório).
+2. Publique a função `supabase/functions/backup/index.ts` (verify_jwt = false,
+   já configurado em `supabase/config.toml`).
+3. O agendamento semanal da Muse faz `POST` para
+   `https://evbrdwfiagqhftqogvff.supabase.co/functions/v1/backup` com os
+   headers `apikey`/`Authorization` (chave publishable) e
+   `x-backup-secret: <BACKUP_SECRET>`, e salva a resposta como
+   `backup-facial-doctor-AAAA-MM-DD.json`. Sem o segredo configurado a função
+   responde 503; com segredo errado, 401.
+
+Guarde os arquivos de backup fora do repositório público: eles contêm dados
+pessoais das clientes (nome, CPF, telefone, e-mail).
+
+### Como restaurar manualmente
+
+1. Recrie as tabelas se necessário (SQL de criação no registro do banco
+   salvo na Muse) e rode os arquivos de `supabase/*.sql` na ordem indicada
+   neles.
+2. Importe o JSON tabela por tabela, nesta ordem (por causa das chaves
+   estrangeiras): `procedimentos`, `clientes`, `funcionarios`, `bloqueios`,
+   `agendamentos`. No SQL Editor dá para inserir direto do JSON, por exemplo:
+
+   ```sql
+   insert into public.clientes
+   select * from jsonb_populate_recordset(null::public.clientes, $json$[ ...cole o array "clientes" aqui... ]$json$)
+   on conflict (id) do nothing;
+   ```
+
+   Repita trocando o nome da tabela e o array correspondente. Confira as
+   contagens do campo `contagens` do arquivo contra o banco depois.
+3. **Funcionários voltam sem senha** (o backup não guarda `senha_hash`):
+   defina senhas novas para cada usuário (admin primeiro) antes de liberar o
+   acesso da equipe, e confira os e-mails de recuperação.
+
+### Alternativa: Supabase Pro
+
+O plano Pro do Supabase (US$ 25/mês) inclui backup diário automático do
+banco inteiro (com restauração pelo painel), além de não pausar o projeto
+por inatividade. Se a clínica entrar em operação real, é a opção recomendada;
+o backup semanal em JSON continua útil como cópia extra fora do Supabase.
