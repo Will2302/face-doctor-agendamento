@@ -22,6 +22,28 @@ async function autenticar(usuario: string, senha: string) {
   return data;
 }
 
+
+/* CAPTCHA Cloudflare Turnstile: confere o token no servidor.
+   Sem segredo configurado, deixa passar (não trava o site) e avisa no log. */
+async function verifyTurnstile(token: unknown): Promise<boolean> {
+  const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  if (!secret) { console.warn("TURNSTILE_SECRET_KEY não configurado; CAPTCHA não conferido."); return true; }
+  if (!token || typeof token !== "string") return false;
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ secret, response: token }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return j.success === true;
+  } catch (e) {
+    console.warn("Falha ao conferir Turnstile:", (e as Error).message);
+    return false;
+  }
+}
+const TS_ERROR = "Verificação de segurança não concluída. Aguarde um instante e tente de novo.";
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -30,6 +52,7 @@ Deno.serve(async (req) => {
     if (!usuario || !senha) return json({ ok: false, error: "Digite usuário e senha." }, 400);
 
     if (action === "login") {
+      if (!(await verifyTurnstile(body.turnstile_token))) return json({ ok: false, error: TS_ERROR }, 400);
       const u = await autenticar(usuario, senha);
       if (!u) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
       return json({ ok: true, usuario: u.usuario, papel: u.papel, precisa_trocar_senha: u.precisa_trocar_senha });
