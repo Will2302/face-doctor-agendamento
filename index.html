@@ -171,7 +171,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="hl-card"><div class="hl-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Agendamento online</h3><p>Escolha o procedimento, a data e o horário em poucos passos, sem ligar.</p></div>
   </div>
   <h2 class="section-title">Procedimentos em destaque</h2>
-  <p class="section-sub">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — reservamos 90 min para avaliação e atendimento.</p>
+  <p class="section-sub">Toxina Botulínica, Preenchimento, Harmonização Facial, Lavieen, Limpeza de Pele e mais 23 procedimentos — reservamos de 90 a 180 min para avaliação e atendimento, conforme o procedimento.</p>
   <div id="home-featured" class="cards proc-grid"></div>
   <p style="text-align:center;margin-top:16px"><a class="link-accent" href="#" onclick="go('procedimentos');return false">Ver todos os 28 procedimentos</a></p>
   <h2 class="section-title">Quem já cuidou do rosto aqui</h2>
@@ -183,7 +183,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <h2 class="section-title">Perguntas frequentes</h2>
   <div class="panel" style="margin-bottom:12px"><h3>Dói?</h3><p style="color:var(--muted);font-size:14px">A maioria dos procedimentos é bem tolerada. Quando necessário, usamos anestésico tópico para o seu conforto, e tudo é explicado antes de começar.</p></div>
   <div class="panel" style="margin-bottom:12px"><h3>Quanto tempo dura o efeito?</h3><p style="color:var(--muted);font-size:14px">Depende do procedimento: toxina botulínica costuma durar de 3 a 6 meses, preenchimentos de 12 a 18 meses. Na avaliação, explicamos a duração esperada para o seu caso.</p></div>
-  <div class="panel" style="margin-bottom:12px"><h3>Preciso de avaliação antes?</h3><p style="color:var(--muted);font-size:14px">Sim. Reservamos 90 min para avaliação e atendimento: primeiro avaliamos seu rosto e só então indicamos o procedimento ideal, com o valor final confirmado na hora.</p></div>
+  <div class="panel" style="margin-bottom:12px"><h3>Preciso de avaliação antes?</h3><p style="color:var(--muted);font-size:14px">Sim. Reservamos de 90 a 180 min para avaliação e atendimento, conforme o procedimento: primeiro avaliamos seu rosto e só então indicamos o procedimento ideal, com o valor final confirmado na hora.</p></div>
   <div class="panel" style="margin-bottom:12px"><h3>Posso cancelar ou remarcar?</h3><p style="color:var(--muted);font-size:14px">Pode, em Meus agendamentos, até 24 horas antes do horário marcado, sem custo.</p></div>
   <div class="contact-card">
     <h2>Contato e horário de atendimento</h2>
@@ -196,7 +196,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <!-- ============ PROCEDIMENTOS ============ -->
 <section id="view-procedimentos" class="view">
   <h2 style="color:var(--rose-d)">Procedimentos</h2>
-  <p style="color:var(--muted)">Reservamos 90 min para avaliação e atendimento em cada procedimento. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
+  <p style="color:var(--muted)">Reservamos de 90 a 180 min para avaliação e atendimento, conforme o procedimento. Valores sujeitos a avaliação — confirme o valor final no atendimento.</p>
   <div id="proc-status" class="msg info show">Carregando procedimentos…</div>
   <div id="proc-grid" class="cards proc-grid"></div>
 </section>
@@ -206,7 +206,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div class="steps"><div class="step on" id="st1">1 · Procedimento</div><div class="step" id="st2">2 · Data e horário</div><div class="step" id="st3">3 · Seus dados</div><div class="step" id="st4">4 · Confirmação</div></div>
   <div id="bk-msg" class="msg"></div>
   <div id="bk-step1" class="panel"><h3>Escolha o procedimento</h3><div id="bk-procs" class="cards"></div></div>
-  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px">Duração: 90 min + 10 min de intervalo. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><label>Profissional</label><select id="bk-prof" onchange="bkPickProf(this.value)"><option value="">Sem preferência</option></select><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
+  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px"><span id="bk-dur-text">Duração: 90 min</span>. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><label>Profissional</label><select id="bk-prof" onchange="bkPickProf(this.value)"><option value="">Sem preferência</option></select><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div id="bk-waitlist" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin-bottom:6px">Não achou horário?</h3><p style="color:var(--muted);font-size:14px">Entre na <b>lista de espera</b> da data escolhida: se alguém cancelar, avisamos você por e-mail.</p><div class="row"><div><label>Período preferido</label><select id="bk-wl-periodo"><option value="qualquer">Qualquer período</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></div><div style="display:flex;align-items:flex-end"><button class="btn ghost" onclick="bkWaitlistJoin()">Entrar na lista de espera</button></div></div><div id="bk-wl-msg" class="msg"></div></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
   <div id="bk-step3" class="panel hidden"><h3>Seus dados</h3>
     <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
@@ -227,7 +227,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div id="my-msg" class="msg"></div>
     <div id="my-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div>
     <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
-  <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-history"></div>
+  <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-waitlist"></div><div id="my-history"></div>
     <h3>Meus dados</h3><div id="my-profile-msg" class="msg"></div>
     <div class="row"><div><label>Nome completo</label><input id="pf-nome"></div><div><label>Telefone / WhatsApp</label><input id="pf-tel"></div></div>
     <div class="row"><div><label>Data de nascimento</label><input id="pf-nasc" type="date"></div><div><label>E-mail</label><input id="pf-email" type="email"></div></div>
@@ -249,6 +249,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><label>Profissional</label><select id="st-prof-filter"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
     <div class="panel"><h3>Relatórios</h3><div class="row"><div><label>Início</label><input id="rp-inicio" type="date"></div><div><label>Fim</label><input id="rp-fim" type="date"></div></div><div class="row"><div><label>Status</label><select id="rp-status"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="confirmado">Confirmado</option><option value="concluído">Concluído</option><option value="cancelado">Cancelado</option></select></div><div><label>Profissional</label><select id="rp-prof"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffReport()">Gerar relatório</button><button class="btn small ghost" id="rp-export" onclick="staffReportCsv()" disabled>Exportar CSV</button></div><p style="font-size:13px;color:var(--muted);margin-top:8px">Receita estimada: soma do preço atual do procedimento só dos agendamentos confirmados e concluídos. Período máximo de 366 dias.</p><div id="rp-msg" class="msg"></div><div id="rp-result"></div></div>
     <div class="panel"><h3>Auditoria</h3><p style="font-size:13px;color:var(--muted)">Quem mexeu em cada agendamento: criação, remarcação, cancelamento, mudança de status pela equipe, bloqueios e zerar base.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button class="btn small" onclick="staffLoadAudit()">Atualizar</button><button class="btn small ghost hidden" id="st-audit-all" onclick="staffLoadAudit()">Ver todos os registros</button><span id="st-audit-filter" style="font-size:13px;color:var(--muted)"></span></div><div id="st-audit-msg" class="msg"></div><div id="st-audit"></div></div>
+    <div class="panel"><h3>Lista de espera</h3><p style="font-size:13px;color:var(--muted)">Clientes aguardando abrir horário. Ao cancelar um agendamento, quem aguarda naquela data para o mesmo procedimento é avisado por e-mail automaticamente.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><select id="st-wl-status" style="width:auto"><option value="">Todos os status</option><option value="aguardando">Aguardando</option><option value="avisado">Avisado</option><option value="atendido">Atendido</option><option value="cancelado">Cancelado</option></select><button class="btn small" onclick="staffLoadWaitlist()">Atualizar</button></div><div id="st-wl-msg" class="msg"></div><div id="st-waitlist"></div></div>
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
     <div class="panel" id="st-profs-panel"><h3>Profissionais</h3><div id="st-profs"></div><div class="row"><div><label>Nome do profissional</label><input id="np-nome" placeholder="Ex.: Dra. Exemplo"></div><div><label>Especialidade</label><input id="np-esp" placeholder="Ex.: Harmonização facial"></div></div><button class="btn small" onclick="staffAddProfessional()">Adicionar profissional</button><p style="font-size:13px;color:var(--muted);margin-top:8px">Os profissionais ativos aparecem para a cliente escolher no agendamento. Desativar não apaga os agendamentos já marcados.</p></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
@@ -322,7 +323,10 @@ async function callCliente(payload){
   return j;
 }
 const WHATS = "5511900000000";
-const DUR = 90, GAP = 10; // minutos
+const GAP = 10; // minutos de intervalo interno entre atendimentos (não exibido à cliente)
+// Duração do procedimento escolhido: editável no painel, entre 90 e 180 min.
+function durMin(p){ const n=Math.round(Number(p&&p.duracao_min)); return Number.isFinite(n)&&n>0?Math.min(180,Math.max(90,n)):90; }
+function bkDur(){ return durMin(bk.proc); }
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 const BRL = v => "R$ " + Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const $ = id => document.getElementById(id);
@@ -351,9 +355,9 @@ async function loadProcedures(){
   const procBtn=(p,label)=> String(p.id).startsWith("fb")
     ? `<a class="btn small" style="margin-top:10px;text-align:center" href="https://wa.me/${WHATS}?text=${encodeURIComponent("Olá! Quero agendar "+p.nome+" na Facial Doctor.")}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`
     : `<button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">${label}</button>`;
-  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
-  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
-  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${p.duracao_min||90} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ ${durMin(p)} minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
@@ -388,6 +392,22 @@ function bkPickProf(id){
   if(bk.date) renderTimes();
 }
 function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); loadProfessionals(); renderCalendar(); }
+function bkWaitlistJoin(){
+  hideMsg("bk-wl-msg");
+  if(!bk.proc) return showMsg("bk-wl-msg","Escolha o procedimento primeiro.","err");
+  if(!bk.date) return showMsg("bk-wl-msg","Escolha a data preferida no calendário para entrar na lista de espera.","err");
+  if(!clienteToken){
+    openModal(`<h3>Entre para usar a lista de espera</h3><p>Para entrar na lista de espera você precisa já ter cadastro e estar logada. Entre em <b>Meus agendamentos</b> com o código enviado para o seu e-mail e depois volte aqui — ou faça um agendamento para concluir seu cadastro.</p><p style="margin-top:14px"><button class="btn" onclick="closeModal();go('meus')">Ir para Meus agendamentos</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
+    return;
+  }
+  bkWaitlistJoinDo();
+}
+async function bkWaitlistJoinDo(){
+  try{
+    const r=await callCliente({action:"waitlist-join",token:clienteToken,procedimento_id:bk.proc.id,profissional_id:bk.profissional_id||undefined,data_preferida:isoDate(bk.date),periodo:$("bk-wl-periodo").value});
+    showMsg("bk-wl-msg",r.message||"Você entrou na lista de espera. Se abrir um horário nesta data, avisaremos por e-mail.","ok");
+  }catch(e){ showMsg("bk-wl-msg",String(e.message||e),"err"); }
+}
 function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); if(n===3) renderTurnstile("bk","bk-turnstile"); }
 // Feriados nacionais fixos (mês-dia) e dias fechados (Natal e Ano Novo)
 const HOLIDAYS=["04-21","05-01","09-07","10-12","11-02","11-15","11-20"];
@@ -404,6 +424,7 @@ function isoDate(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(
 function minToStr(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
 let calMonth=null;
 function renderCalendar(){
+  const durEl=$("bk-dur-text"); if(durEl) durEl.textContent="Duração: "+bkDur()+" min";
   const today=new Date(); today.setHours(0,0,0,0);
   if(!calMonth) calMonth=new Date(today.getFullYear(),today.getMonth(),1);
   const y=calMonth.getFullYear(), m=calMonth.getMonth();
@@ -438,9 +459,9 @@ async function findNearest(){
   for(let i=0;i<=30;i++){ const d=new Date(today); d.setDate(d.getDate()+i);
     const hrs=hoursFor(d); if(!hrs) continue;
     const busy=busyByDate[isoDate(d)]||[];
-    for(let t=hrs.open;t+DUR<=hrs.close;t+=GAP){
+    for(let t=hrs.open;t+bkDur()<=hrs.close;t+=GAP){
       if(i===0 && t<now.getHours()*60+now.getMinutes()+90) continue; // mínimo de 1h30 de antecedência
-      const clash=busy.some(([a,b])=>t<b && t+DUR+GAP>a);
+      const clash=busy.some(([a,b])=>t<b && t+bkDur()+GAP>a);
       if(!clash){
         const label=(i===0?"hoje":i===1?"amanhã":d.toLocaleDateString("pt-BR",{weekday:"long"}))+", "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+minToStr(t);
         box.innerHTML=`<button class="nearest-btn" onclick="pickNearest('${isoDate(d)}','${minToStr(t)}')"><span>⚡</span><span>Horário mais próximo disponível: <b>${label}</b><br><small style="color:var(--muted)">Toque para escolher este horário</small></span></button>`;
@@ -461,12 +482,18 @@ async function renderTimes(){
     (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
   }catch(e){ /* sem servidor: mostra todos os horários */ }
   box.innerHTML="";
-  for(let t=open; t+DUR<=close; t+=GAP){
-    const end=t+DUR+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<nowD.getHours()*60+nowD.getMinutes()+90; // mínimo de 1h30 de antecedência
+  for(let t=open; t+bkDur()<=close; t+=GAP){
+    const end=t+bkDur()+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<nowD.getHours()*60+nowD.getMinutes()+90; // mínimo de 1h30 de antecedência
     const clash=pastToday||busy.some(([s,e])=> t<e && end>s);
     const el=document.createElement("button"); el.className="time"+(clash?" off":""); el.textContent=minToStr(t); el.disabled=clash;
     el.onclick=()=>{ document.querySelectorAll(".time").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.time=minToStr(t); $("bk-to3").disabled=false; };
     box.appendChild(el);
+  }
+  if(!box.querySelector(".time:not(.off)")){
+    const aviso=document.createElement("p");
+    aviso.style.cssText="color:var(--muted);width:100%";
+    aviso.textContent="Sem horários livres neste dia para este procedimento. Você pode entrar na lista de espera abaixo — avisamos por e-mail se abrir um horário.";
+    box.appendChild(aviso);
   }
 }
 async function bkAutofill(){
@@ -509,7 +536,7 @@ async function bkConfirm(){
   }
   try{
     await callCliente({action:"book",turnstile_token:tsToken("bk"),token:clienteToken||undefined,procedimento_id:bk.proc.id,profissional_id:bk.profissional_id||undefined,data:isoDate(bk.date),hora:bk.time,observacoes:obs||null,cliente:{nome_completo:nome,cpf,data_nascimento:nasc,telefone:tel,email}});
-    $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${bk.proc.duracao_min||90} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p>${bk.profissional_nome?`<p>🩺 ${esc(bk.profissional_nome)}</p>`:""}<p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
+    $("bk-summary").innerHTML=`<p><b>${esc(bk.proc.nome)}</b> — ${BRL(bk.proc.preco)} · ${durMin(bk.proc)} min</p><p>📅 ${fmtDate(bk.date)} às ${bk.time}</p>${bk.profissional_nome?`<p>🩺 ${esc(bk.profissional_nome)}</p>`:""}<p>👤 ${esc(nome)} · ${esc(tel)}</p><p>📍 Av. Exemplo, 1000 — Sala 101, Centro</p>`;
     const txt=encodeURIComponent(`Olá! Confirmei meu agendamento na Facial Doctor: ${bk.proc.nome}${bk.profissional_nome?" com "+bk.profissional_nome:""}, ${fmtDate(bk.date)} às ${bk.time}. Nome: ${nome}.`);
     $("bk-wa").onclick=()=>window.open(`https://wa.me/${WHATS}?text=${txt}`,"_blank");
     tsReset("bk"); bkStep(4);
@@ -577,8 +604,25 @@ async function myLoad(){
     $("my-list").innerHTML=`<h3>Seus agendamentos</h3><table><tr><th>Procedimento</th><th>Profissional</th><th>Data/Hora</th><th>Status</th><th>Ações</th></tr>${rows||'<tr><td colspan="5">Nenhum agendamento ainda.</td></tr>'}</table>`;
     const cut=new Date(); cut.setMonth(cut.getMonth()-24);
     const hist=data.filter(a=>new Date(a.data)>=cut);
+    myLoadWaitlist();
     $("my-history").innerHTML=`<h3>Histórico (últimos 24 meses)</h3><p style="font-size:14px">${hist.length} atendimento(s) registrado(s) nos últimos 24 meses.</p>`;
   }catch(e){ $("my-list").innerHTML="<p>Não foi possível carregar os agendamentos. "+esc(e.message||e)+"</p>"; }
+}
+const WL_PERIODOS={manha:"Manhã",tarde:"Tarde",noite:"Noite",qualquer:"Qualquer período"};
+const WL_STATUS={aguardando:"aguardando",avisado:"avisado — abriu horário!",atendido:"atendido",cancelado:"cancelado"};
+async function myLoadWaitlist(){
+  const box=$("my-waitlist"); if(!box) return;
+  try{
+    const r=await callCliente({action:"waitlist-my",token:clienteToken});
+    const lista=r.lista_espera||[];
+    if(!lista.length){ box.innerHTML=""; return; }
+    box.innerHTML=`<h3>Lista de espera</h3><table><tr><th>Procedimento</th><th>Profissional</th><th>Data preferida</th><th>Período</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.procedimento||"")}</td><td>${esc(x.profissional_nome||"Sem preferência")}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(WL_PERIODOS[x.periodo]||x.periodo)}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small danger" onclick="myWaitlistCancel('${x.id}')">Sair da lista</button>`:""}</td></tr>`).join("")}</table>`;
+  }catch(e){ box.innerHTML=""; }
+}
+async function myWaitlistCancel(id){
+  try{ await callCliente({action:"waitlist-cancel",token:clienteToken,lista_espera_id:id}); }
+  catch(e){ return alert(e.message||e); }
+  myLoadWaitlist();
 }
 async function myCancel(id){
   openModal(`<h3>Cancelar agendamento?</h3><p>O cancelamento é permitido até 24h antes do horário.</p><p style="margin-top:14px"><button class="btn danger" onclick="myCancelDo('${id}')">Sim, cancelar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
@@ -609,7 +653,7 @@ async function myDeleteAccountDo(){
 function myLogout(){
   clearInterval(my.timer); my={cliente:null,email:null,id:null,codeExp:0,timer:null}; clienteToken=null;
   ["my-id","my-code-in","pf-nome","pf-tel","pf-nasc","pf-email"].forEach(i=>$(i).value="");
-  $("my-list").innerHTML=""; $("my-history").innerHTML=""; hideMsg("my-profile-msg");
+  $("my-list").innerHTML=""; $("my-waitlist").innerHTML=""; $("my-history").innerHTML=""; hideMsg("my-profile-msg");
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
 }
@@ -689,7 +733,7 @@ function staffEnter(){
     : '<p style="font-size:14px;color:var(--muted)">Somente o super usuário ADMIN pode zerar a base.</p>';
   const d=new Date(); $("st-date").value=isoDate(d);
   $("rp-inicio").value=isoDate(new Date(d.getFullYear(),d.getMonth(),1)); $("rp-fim").value=isoDate(new Date(d.getFullYear(),d.getMonth()+1,0));
-  staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers(); staffLoadAudit();
+  staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers(); staffLoadAudit(); staffLoadWaitlist();
 }
 async function staffChangePassword(){
   const nu=$("st-new-user").value.trim(), p1=$("st-new-pass").value, p2=$("st-new-pass2").value;
@@ -701,7 +745,7 @@ async function staffChangePassword(){
 }
 function staffLogout(){
   staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
-  lastReport=null; $("rp-result").innerHTML=""; $("rp-export").disabled=true; hideMsg("rp-msg"); auditFilterId=null; $("st-audit").innerHTML=""; $("st-audit-filter").textContent=""; $("st-audit-all").classList.add("hidden"); hideMsg("st-audit-msg");
+  lastReport=null; $("st-waitlist").innerHTML=""; hideMsg("st-wl-msg"); $("rp-result").innerHTML=""; $("rp-export").disabled=true; hideMsg("rp-msg"); auditFilterId=null; $("st-audit").innerHTML=""; $("st-audit-filter").textContent=""; $("st-audit-all").classList.add("hidden"); hideMsg("st-audit-msg");
   $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-forgot").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
 }
 async function staffLoadAgenda(){
@@ -767,13 +811,27 @@ async function staffToggleProfessional(i){
   if(!r.ok) return alert(r.error||"Não foi possível atualizar o profissional.");
   await staffLoadProfessionals(); loadProfessionals();
 }
+async function staffLoadWaitlist(){
+  if(!staff) return;
+  hideMsg("st-wl-msg");
+  const r=await callPainelStaff("waitlist-list",{status:$("st-wl-status").value||undefined});
+  if(!r.ok){ $("st-waitlist").innerHTML=""; return showMsg("st-wl-msg",r.error||"Não foi possível carregar a lista de espera.","err"); }
+  const lista=r.lista_espera||[];
+  $("st-waitlist").innerHTML=`<table><tr><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Data preferida</th><th>Período</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.cliente_nome)}<br><small>${esc(x.cliente_telefone)}${x.cliente_email?" · "+esc(x.cliente_email):""}</small></td><td>${esc(x.procedimento)}</td><td>${esc(x.profissional)}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(WL_PERIODOS[x.periodo]||x.periodo)}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${x.status==="aguardando"?`<button class="btn small ghost" onclick="staffWaitlistStatus('${x.id}','avisado')">Marcar avisado</button> `:""}${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small" onclick="staffWaitlistStatus('${x.id}','atendido')">Atendido</button> <button class="btn small danger" onclick="staffWaitlistStatus('${x.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="7">Ninguém na lista de espera.</td></tr>'}</table>`;
+}
+async function staffWaitlistStatus(id,status){
+  const r=await callPainelStaff("waitlist-set-status",{id,status});
+  if(!r.ok) return alert(r.error||"Não foi possível atualizar a lista de espera.");
+  staffLoadWaitlist(); staffLoadAudit(auditFilterId||undefined);
+}
 async function staffLoadProcs(){
   await loadProcedures();
-  $("st-procs").innerHTML=`<table><tr><th>Procedimento</th><th>Duração</th><th>Preço</th><th>Ações</th></tr>${PROCEDURES.map(p=>`<tr><td>${esc(p.nome)}</td><td>${p.duracao_min||90} min</td><td><input style="width:110px" value="${p.preco}" onchange="staffEditProc('${p.id}','preco',this.value)"></td><td><button class="btn small ghost" onclick="staffEditProc('${p.id}','ativo',false)">Desativar</button></td></tr>`).join("")}</table>`;
+  $("st-procs").innerHTML=`<table><tr><th>Procedimento</th><th>Duração (90–180 min)</th><th>Preço</th><th>Ações</th></tr>${PROCEDURES.map(p=>`<tr><td>${esc(p.nome)}</td><td><input type="number" min="90" max="180" step="5" style="width:90px" value="${durMin(p)}" onchange="staffEditProc('${p.id}','duracao_min',this.value)"> min</td><td><input style="width:110px" value="${p.preco}" onchange="staffEditProc('${p.id}','preco',this.value)"></td><td><button class="btn small ghost" onclick="staffEditProc('${p.id}','ativo',false)">Desativar</button></td></tr>`).join("")}</table><p style="font-size:13px;color:var(--muted);margin-top:8px">A duração de cada procedimento fica entre 90 e 180 minutos e define quanto tempo o horário fica reservado na agenda.</p>`;
 }
 async function staffEditProc(id,field,value){
   if(String(id).startsWith("fb")) return alert("Procedimento da lista padrão — edite no banco para alterar.");
-  const r=await callPainelStaff("procs-edit",{id,field,value:field==="preco"?Number(value):value});
+  if(field==="duracao_min" && !(Number(value)>=90 && Number(value)<=180)) return alert("A duração precisa ficar entre 90 e 180 minutos.");
+  const r=await callPainelStaff("procs-edit",{id,field,value:(field==="preco"||field==="duracao_min")?Number(value):value});
   if(!r.ok) alert(r.error||"Não foi possível editar o procedimento.");
   staffLoadProcs();
 }
@@ -792,7 +850,7 @@ async function staffAddBlock(){
 }
 /* ---- Auditoria: quem mexeu em cada agendamento ---- */
 let auditFilterId=null;
-const AUDIT_ACOES={"agendamento-criado":"Agendamento criado","agendamento-cancelado":"Agendamento cancelado","agendamento-remarcado":"Agendamento remarcado","status-alterado":"Status alterado","bloqueio-adicionado":"Bloqueio adicionado","base-zerada":"Base zerada","conta-excluida":"Conta excluída pela cliente"};
+const AUDIT_ACOES={"agendamento-criado":"Agendamento criado","agendamento-cancelado":"Agendamento cancelado","agendamento-remarcado":"Agendamento remarcado","status-alterado":"Status alterado","bloqueio-adicionado":"Bloqueio adicionado","base-zerada":"Base zerada","conta-excluida":"Conta excluída pela cliente","lista-espera-entrou":"Entrou na lista de espera","lista-espera-status":"Lista de espera atualizada"};
 const AUDIT_ATORES={cliente:"cliente",equipe:"equipe",sistema:"sistema"};
 function auditDetalhes(d){
   if(!d||typeof d!=="object") return "";

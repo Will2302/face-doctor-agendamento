@@ -179,6 +179,56 @@ function htmlRecuperacao(usuario: string, codigo: string): string {
     `<p>Equipe Facial Doctor</p></div>`;
 }
 
+/* ---------- Lista de espera ----------
+   Ao cancelar um agendamento, avisa por e-mail quem aguarda naquela data
+   para o mesmo procedimento, em período e profissional compatíveis.
+   Falha de e-mail nunca desfaz o cancelamento; quem não recebeu o e-mail
+   continua "aguardando" para ser avisado num próximo cancelamento. */
+function horaParaMin(h: string): number {
+  const [hh, mm] = String(h).split(":").map(Number);
+  return hh * 60 + (mm || 0);
+}
+function periodoDaHora(hora: string): string {
+  const h = horaParaMin(hora);
+  return h < 12 * 60 ? "manha" : h < 18 * 60 ? "tarde" : "noite";
+}
+async function avisarListaEspera(ag: {
+  cliente_id?: string | null; procedimento_id?: string | null;
+  profissional_id?: string | null; data: string; hora: string;
+  procedimentoNome?: string | null;
+}): Promise<void> {
+  try {
+    if (!ag.procedimento_id) return;
+    const { data: fila, error } = await sb
+      .from("lista_espera")
+      .select("id, cliente_id, profissional_id, periodo, clientes(nome_completo, email)")
+      .eq("data_preferida", ag.data)
+      .eq("procedimento_id", ag.procedimento_id)
+      .eq("status", "aguardando")
+      .order("criado_em", { ascending: true });
+    if (error) { console.error("Falha ao buscar lista de espera:", error.message); return; }
+    const periodo = periodoDaHora(ag.hora);
+    for (const item of fila || []) {
+      if (ag.cliente_id && item.cliente_id === ag.cliente_id) continue;
+      if (item.periodo !== "qualquer" && item.periodo !== periodo) continue;
+      if (item.profissional_id && ag.profissional_id && item.profissional_id !== ag.profissional_id) continue;
+      const cli = ((item as Record<string, unknown>).clientes || {}) as Record<string, string>;
+      if (!cli.email) continue;
+      const enviado = await enviarEmail(cli.email, "Facial Doctor - abriu um horário para você",
+        htmlAviso("Abriu um horário!", "Você estava na nossa lista de espera e um horário acabou de abrir. Agende pelo site o quanto antes, porque ele pode ser ocupado por outra pessoa.",
+          cli.nome_completo || "", ag.procedimentoNome || "Procedimento", ag.data, ag.hora,
+          "<p>Entre no site, escolha o procedimento e esse horário para confirmar o seu agendamento.</p>"));
+      if (enviado) {
+        const { error: eUp } = await sb.from("lista_espera")
+          .update({ status: "avisado", avisado_em: new Date().toISOString() }).eq("id", item.id);
+        if (eUp) console.error("Falha ao marcar lista de espera como avisado:", eUp.message);
+      }
+    }
+  } catch (e) {
+    console.error("Falha ao avisar lista de espera:", (e as Error).message);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -312,6 +362,13 @@ Deno.serve(async (req) => {
           },
         });
       }
+      if (status === "cancelado" && ag.status !== status) {
+        await avisarListaEspera({
+          cliente_id: ag.cliente_id || null, procedimento_id: ag.procedimento_id || null,
+          profissional_id: ag.profissional_id || null, data: ag.data, hora: ag.hora,
+          procedimentoNome: ag.procedimentos?.nome || null,
+        });
+      }
       if ((status === "confirmado" || status === "cancelado") && ag.status !== status && ag.clientes?.email) {
         const confirmado = status === "confirmado";
         await enviarEmail(ag.clientes.email,
@@ -389,10 +446,21 @@ Deno.serve(async (req) => {
     }
     if (action === "procs-edit") {
       const field = String(body.field || "");
-      if (!["preco", "ativo"].includes(field)) return json({ ok: false, error: "Campo inválido." }, 400);
+      if (!["preco", "ativo", "duracao_min"].includes(field)) return json({ ok: false, error: "Campo inválido." }, 400);
       const patch: Record<string, unknown> = {};
-      patch[field] = field === "preco" ? Number(body.value) : !!body.value;
-      if (field === "preco" && !(Number(body.value) > 0)) return json({ ok: false, error: "Preço inválido." }, 400);
+      if (field === "preco") {
+        if (!(Number(body.value) > 0)) return json({ ok: false, error: "Preço inválido." }, 400);
+        patch[field] = Number(body.value);
+      } else if (field === "duracao_min") {
+        // Duração do procedimento: entre 90 e 180 minutos.
+        const dur = Math.round(Number(body.value));
+        if (!Number.isFinite(dur) || dur < 90 || dur > 180) {
+          return json({ ok: false, error: "A duração precisa ficar entre 90 e 180 minutos." }, 400);
+        }
+        patch[field] = dur;
+      } else {
+        patch[field] = !!body.value;
+      }
       const { error } = await sb.from("procedimentos").update(patch).eq("id", String(body.id || ""));
       if (error) return json({ ok: false, error: "Não foi possível editar o procedimento." }, 500);
       return json({ ok: true });
@@ -405,6 +473,7 @@ Deno.serve(async (req) => {
       const e1 = await sb.from("agendamentos").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       if (e1.error) return json({ ok: false, error: "Não foi possível zerar: " + e1.error.message }, 500);
       await sb.from("sessoes_cliente").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      await sb.from("lista_espera").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       const e2 = await sb.from("clientes").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       if (e2.error) return json({ ok: false, error: "Não foi possível zerar: " + e2.error.message }, 500);
       // A auditoria NÃO é zerada: é o registro de quem zerou a base.
@@ -524,6 +593,50 @@ Deno.serve(async (req) => {
       if (error) return json({ ok: false, error: "Não foi possível atualizar o profissional." }, 500);
       if (!data || !data.length) return json({ ok: false, error: "Profissional não encontrado." }, 404);
       return json({ ok: true, profissional: data[0] });
+    }
+    if (action === "waitlist-list") {
+      // Qualquer funcionário vê a lista de espera; filtro opcional por status.
+      const statusFiltro = String(body.status || "");
+      if (statusFiltro && !["aguardando", "avisado", "atendido", "cancelado"].includes(statusFiltro)) {
+        return json({ ok: false, error: "Status inválido." }, 400);
+      }
+      let q = sb.from("lista_espera")
+        .select("id, data_preferida, periodo, status, criado_em, avisado_em, clientes(nome_completo, telefone, email), procedimentos(nome), profissionais(nome, especialidade)")
+        .order("data_preferida", { ascending: true })
+        .order("criado_em", { ascending: true })
+        .limit(200);
+      if (statusFiltro) q = q.eq("status", statusFiltro);
+      const { data, error } = await q;
+      if (error) return json({ ok: false, error: "Não foi possível carregar a lista de espera." }, 500);
+      const lista = (data || []).map((x) => {
+        const r = x as Record<string, any>;
+        return {
+          id: r.id, data_preferida: r.data_preferida, periodo: r.periodo, status: r.status,
+          criado_em: r.criado_em, avisado_em: r.avisado_em,
+          cliente_nome: r.clientes?.nome_completo || "", cliente_telefone: r.clientes?.telefone || "",
+          cliente_email: r.clientes?.email || "",
+          procedimento: r.procedimentos?.nome || "",
+          profissional: r.profissionais?.nome || "Sem preferência",
+        };
+      });
+      return json({ ok: true, lista_espera: lista });
+    }
+    if (action === "waitlist-set-status") {
+      const status = String(body.status || "");
+      if (!["aguardando", "avisado", "atendido", "cancelado"].includes(status)) {
+        return json({ ok: false, error: "Status inválido." }, 400);
+      }
+      const patch: Record<string, unknown> = { status };
+      if (status === "avisado") patch.avisado_em = new Date().toISOString();
+      const { data, error } = await sb.from("lista_espera")
+        .update(patch).eq("id", String(body.id || "")).select("id, status");
+      if (error) return json({ ok: false, error: "Não foi possível atualizar a lista de espera." }, 500);
+      if (!data || !data.length) return json({ ok: false, error: "Item da lista de espera não encontrado." }, 404);
+      await auditar({
+        ator_tipo: "equipe", ator: staff.usuario, acao: "lista-espera-status",
+        detalhes: { lista_espera_id: data[0].id, para: status },
+      });
+      return json({ ok: true });
     }
     if (action === "list-users") {
       const { data } = await sb.from("funcionarios").select("usuario,papel,precisa_trocar_senha,email").order("usuario");

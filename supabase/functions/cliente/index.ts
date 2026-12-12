@@ -23,7 +23,40 @@ const sb = createClient(
   { auth: { persistSession: false } },
 );
 
-const DUR = 90, GAP = 10; // minutos: procedimento + intervalo
+const GAP = 10; // minutos de intervalo interno entre atendimentos (não exibido à cliente)
+// Duração de cada procedimento: editável no painel, entre 90 e 180 min.
+function duracaoMin(v: unknown): number {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(180, Math.max(90, n)) : 90;
+}
+// Horário de funcionamento (mesma regra do site): Natal/Ano Novo fechado,
+// vésperas 24 e 31/12 das 14h às 18h, domingo/feriado 14h-20h, demais 10h-22h.
+const FERIADOS_FIXOS = ["04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20"];
+function domingoPascoa(y: number): number {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(y, mes - 1, dia);
+}
+function horarioFuncionamento(data: string): { open: number; close: number } | null {
+  const [y, mo, d] = data.split("-").map(Number);
+  const md = data.slice(5);
+  if (md === "12-25" || md === "01-01") return null; // Natal e Ano Novo
+  if (md === "12-24" || md === "12-31") return { open: 14 * 60, close: 18 * 60 };
+  const dow = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+  const diffPascoa = Math.round((Date.UTC(y, mo - 1, d) - domingoPascoa(y)) / 86400000);
+  const feriado = FERIADOS_FIXOS.includes(md) || [-48, -47, -2, 60].includes(diffPascoa);
+  return (dow === 0 || feriado) ? { open: 14 * 60, close: 20 * 60 } : { open: 10 * 60, close: 22 * 60 };
+}
+// Último horário = fechamento - duração do procedimento.
+function dentroDoFuncionamento(data: string, hora: string, dur: number): boolean {
+  const hrs = horarioFuncionamento(data);
+  if (!hrs) return false;
+  const t = horaParaMin(hora);
+  return t >= hrs.open && t + dur <= hrs.close;
+}
 const NAO_CADASTRADO =
   "Cliente não cadastrado. Realize um agendamento agora para realizar seu procedimento e concluir seu cadastro.";
 
@@ -70,7 +103,7 @@ async function intervalosOcupados(de: string, ate: string, profissionalId?: stri
   const busy: { data: string; inicio: string; fim: string }[] = [];
   let q = sb
     .from("agendamentos")
-    .select("data, hora, profissional_id")
+    .select("data, hora, profissional_id, procedimentos(duracao_min)")
     .gte("data", de)
     .lte("data", ate)
     .not("status", "eq", "cancelado");
@@ -78,7 +111,8 @@ async function intervalosOcupados(de: string, ate: string, profissionalId?: stri
   const { data: ag } = await q;
   for (const a of ag || []) {
     const ini = horaParaMin(a.hora);
-    busy.push({ data: a.data, inicio: minParaHora(ini), fim: minParaHora(ini + DUR) });
+    const dur = duracaoMin((a as any).procedimentos?.duracao_min);
+    busy.push({ data: a.data, inicio: minParaHora(ini), fim: minParaHora(ini + dur) });
   }
   const { data: bl } = await sb
     .from("bloqueios")
@@ -95,11 +129,11 @@ async function intervalosOcupados(de: string, ate: string, profissionalId?: stri
   return busy;
 }
 
-async function temConflito(data: string, hora: string, ignorarId?: string, profissionalId?: string | null): Promise<boolean> {
+async function temConflito(data: string, hora: string, durNova: number, ignorarId?: string, profissionalId?: string | null): Promise<boolean> {
   const t = horaParaMin(hora);
   const { data: ag } = await sb
     .from("agendamentos")
-    .select("id, hora, profissional_id")
+    .select("id, hora, profissional_id, procedimentos(duracao_min)")
     .eq("data", data)
     .not("status", "eq", "cancelado");
   for (const a of ag || []) {
@@ -109,7 +143,8 @@ async function temConflito(data: string, hora: string, ignorarId?: string, profi
     // escolhido, qualquer agendamento no horário conflita.
     if (profissionalId && a.profissional_id && a.profissional_id !== profissionalId) continue;
     const s = horaParaMin(a.hora);
-    if (t < s + DUR && t + DUR + GAP > s) return true;
+    const durExistente = duracaoMin((a as any).procedimentos?.duracao_min);
+    if (t < s + durExistente && t + durNova + GAP > s) return true;
   }
   const { data: bl } = await sb
     .from("bloqueios")
@@ -117,7 +152,7 @@ async function temConflito(data: string, hora: string, ignorarId?: string, profi
     .eq("data", data);
   for (const b of bl || []) {
     const s = horaParaMin(b.hora_inicio), e = horaParaMin(b.hora_fim);
-    if (t < e && t + DUR + GAP > s) return true;
+    if (t < e && t + durNova + GAP > s) return true;
   }
   return false;
 }
@@ -209,6 +244,53 @@ async function auditar(ev: {
   }
 }
 
+/* ---------- Lista de espera ----------
+   Ao cancelar um agendamento, avisa por e-mail quem aguarda naquela data
+   para o mesmo procedimento, em período e profissional compatíveis.
+   Falha de e-mail nunca desfaz o cancelamento; quem não recebeu o e-mail
+   continua "aguardando" para ser avisado num próximo cancelamento. */
+function periodoDaHora(hora: string): string {
+  const h = horaParaMin(hora);
+  return h < 12 * 60 ? "manha" : h < 18 * 60 ? "tarde" : "noite";
+}
+async function avisarListaEspera(ag: {
+  id?: string; cliente_id?: string | null; procedimento_id?: string | null;
+  profissional_id?: string | null; data: string; hora: string;
+  procedimentoNome?: string | null;
+}): Promise<void> {
+  try {
+    if (!ag.procedimento_id) return;
+    const { data: fila, error } = await sb
+      .from("lista_espera")
+      .select("id, cliente_id, profissional_id, periodo, clientes(nome_completo, email)")
+      .eq("data_preferida", ag.data)
+      .eq("procedimento_id", ag.procedimento_id)
+      .eq("status", "aguardando")
+      .order("criado_em", { ascending: true });
+    if (error) { console.error("Falha ao buscar lista de espera:", error.message); return; }
+    const periodo = periodoDaHora(ag.hora);
+    for (const item of fila || []) {
+      if (ag.cliente_id && item.cliente_id === ag.cliente_id) continue; // não avisa quem cancelou
+      if (item.periodo !== "qualquer" && item.periodo !== periodo) continue;
+      // Profissional compatível: sem preferência de um dos lados, ou o mesmo.
+      if (item.profissional_id && ag.profissional_id && item.profissional_id !== ag.profissional_id) continue;
+      const cli = (item as any).clientes || {};
+      if (!cli.email) continue;
+      const enviado = await enviarEmail(cli.email, "Facial Doctor - abriu um horário para você",
+        htmlAviso("Abriu um horário!", "Você estava na nossa lista de espera e um horário acabou de abrir. Agende pelo site o quanto antes, porque ele pode ser ocupado por outra pessoa.",
+          cli.nome_completo || "", ag.procedimentoNome || "Procedimento", ag.data, ag.hora,
+          "<p>Entre no site, escolha o procedimento e esse horário para confirmar o seu agendamento.</p>"));
+      if (enviado) {
+        const { error: eUp } = await sb.from("lista_espera")
+          .update({ status: "avisado", avisado_em: new Date().toISOString() }).eq("id", item.id);
+        if (eUp) console.error("Falha ao marcar lista de espera como avisado:", eUp.message);
+      }
+    }
+  } catch (e) {
+    console.error("Falha ao avisar lista de espera:", (e as Error).message);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "Método não permitido." }, 405);
@@ -283,7 +365,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: proc } = await sb
         .from("procedimentos")
-        .select("id, nome")
+        .select("id, nome, duracao_min")
         .eq("id", procedimentoId)
         .eq("ativo", true)
         .maybeSingle();
@@ -299,7 +381,11 @@ Deno.serve(async (req: Request) => {
         if (!prof) return json({ ok: false, error: "Profissional não encontrado ou indisponível. Escolha outro profissional." }, 404);
         profissionalNome = prof.nome;
       }
-      if (await temConflito(data, hora, undefined, profissionalId)) {
+      const dur = duracaoMin((proc as any).duracao_min);
+      if (!dentroDoFuncionamento(data, hora, dur)) {
+        return json({ ok: false, error: "Este horário está fora do funcionamento da clínica para a duração deste procedimento. Escolha outro horário." }, 400);
+      }
+      if (await temConflito(data, hora, dur, undefined, profissionalId)) {
         return json({ ok: false, error: "Este horário acabou de ser ocupado. Escolha outro horário." }, 409);
       }
       const { data: porCpf } = await sb.from("clientes").select("id").eq("cpf", cpf).maybeSingle();
@@ -403,7 +489,7 @@ Deno.serve(async (req: Request) => {
     if (action === "cancel" || action === "reschedule") {
       const { data: ag } = await sb
         .from("agendamentos")
-        .select("*, procedimentos(nome)")
+        .select("*, procedimentos(nome, duracao_min)")
         .eq("id", String(body.agendamento_id || ""))
         .eq("cliente_id", cliente.id)
         .maybeSingle();
@@ -423,6 +509,11 @@ Deno.serve(async (req: Request) => {
             de: ag.status, para: "cancelado",
           },
         });
+        await avisarListaEspera({
+          id: ag.id, cliente_id: cliente.id, procedimento_id: ag.procedimento_id,
+          profissional_id: ag.profissional_id || null, data: ag.data, hora: ag.hora,
+          procedimentoNome: ag.procedimentos?.nome || null,
+        });
         await enviarEmail(cliente.email, "Facial Doctor - agendamento cancelado",
           htmlAviso("Agendamento cancelado", "O seu agendamento abaixo foi cancelado, como você pediu.",
             cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", ag.data, ag.hora,
@@ -437,7 +528,11 @@ Deno.serve(async (req: Request) => {
       if (instante(data, hora) < Date.now() + 90 * 60 * 1000) {
         return json({ ok: false, error: "Escolha um horário com pelo menos 1h30 de antecedência." }, 400);
       }
-      if (await temConflito(data, hora, ag.id, ag.profissional_id || null)) {
+      const durRemarcar = duracaoMin(ag.procedimentos?.duracao_min);
+      if (!dentroDoFuncionamento(data, hora, durRemarcar)) {
+        return json({ ok: false, error: "Este horário está fora do funcionamento da clínica para a duração deste procedimento. Escolha outro horário." }, 400);
+      }
+      if (await temConflito(data, hora, durRemarcar, ag.id, ag.profissional_id || null)) {
         return json({ ok: false, error: "Este horário está ocupado. Escolha outro horário." }, 409);
       }
       const { error } = await sb
@@ -458,6 +553,84 @@ Deno.serve(async (req: Request) => {
         htmlAviso("Agendamento remarcado", "O seu agendamento foi remarcado para o novo horário abaixo e aguarda a confirmação da clínica.",
           cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", data, hora,
           "<p>Chegue <b>10 minutos antes</b> do horário. Se precisar remarcar ou cancelar, faça isso em <b>Meus agendamentos</b> no site, até 24 horas antes.</p>"));
+      return json({ ok: true });
+    }
+
+    if (action === "waitlist-join") {
+      const procedimentoId = String(body.procedimento_id || "");
+      const profissionalId = body.profissional_id ? String(body.profissional_id) : null;
+      const dataPreferida = String(body.data_preferida || body.data || "");
+      const periodo = String(body.periodo || "qualquer");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPreferida)) {
+        return json({ ok: false, error: "Escolha a data preferida para a lista de espera." }, 400);
+      }
+      if (!["manha", "tarde", "noite", "qualquer"].includes(periodo)) {
+        return json({ ok: false, error: "Período inválido." }, 400);
+      }
+      const hojeSP = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      if (dataPreferida < hojeSP) {
+        return json({ ok: false, error: "A data preferida já passou. Escolha uma data a partir de hoje." }, 400);
+      }
+      const { data: proc } = await sb.from("procedimentos")
+        .select("id, nome").eq("id", procedimentoId).eq("ativo", true).maybeSingle();
+      if (!proc) return json({ ok: false, error: "Procedimento não encontrado." }, 404);
+      let profissionalNome: string | null = null;
+      if (profissionalId) {
+        const { data: prof } = await sb.from("profissionais")
+          .select("id, nome").eq("id", profissionalId).eq("ativo", true).maybeSingle();
+        if (!prof) return json({ ok: false, error: "Profissional não encontrado ou indisponível." }, 404);
+        profissionalNome = prof.nome;
+      }
+      // Evita duplicado: já aguardando o mesmo procedimento na mesma data.
+      const { data: jaEsta } = await sb.from("lista_espera")
+        .select("id").eq("cliente_id", cliente.id)
+        .eq("procedimento_id", procedimentoId)
+        .eq("data_preferida", dataPreferida)
+        .eq("status", "aguardando").maybeSingle();
+      if (jaEsta) {
+        return json({ ok: true, ja_estava: true, lista_espera_id: jaEsta.id,
+          message: "Você já está na lista de espera deste procedimento para esta data. Avisaremos por e-mail se abrir um horário." });
+      }
+      const { data: novo, error } = await sb.from("lista_espera").insert({
+        cliente_id: cliente.id, procedimento_id: procedimentoId,
+        profissional_id: profissionalId, data_preferida: dataPreferida, periodo,
+      }).select("id").single();
+      if (error || !novo) return json({ ok: false, error: "Não foi possível entrar na lista de espera." }, 500);
+      await auditar({
+        cliente_id: cliente.id, ator_tipo: "cliente", ator: cliente.nome_completo,
+        acao: "lista-espera-entrou",
+        detalhes: { procedimento: proc.nome || null, profissional: profissionalNome, data: dataPreferida, periodo },
+      });
+      return json({ ok: true, lista_espera_id: novo.id,
+        message: "Você entrou na lista de espera. Se abrir um horário nesta data, avisaremos por e-mail." });
+    }
+
+    if (action === "waitlist-my") {
+      const { data, error } = await sb.from("lista_espera")
+        .select("id, data_preferida, periodo, status, criado_em, avisado_em, procedimentos(nome), profissionais(nome, especialidade)")
+        .eq("cliente_id", cliente.id)
+        .order("data_preferida", { ascending: true });
+      if (error) return json({ ok: false, error: "Não foi possível carregar a lista de espera." }, 500);
+      const lista = (data || []).map((x: any) => ({
+        id: x.id, data_preferida: x.data_preferida, periodo: x.periodo, status: x.status,
+        criado_em: x.criado_em, avisado_em: x.avisado_em,
+        procedimento: x.procedimentos?.nome || null,
+        profissional_nome: x.profissionais?.nome || null,
+      }));
+      return json({ ok: true, lista_espera: lista });
+    }
+
+    if (action === "waitlist-cancel") {
+      const { data: item } = await sb.from("lista_espera")
+        .select("id, status").eq("id", String(body.lista_espera_id || ""))
+        .eq("cliente_id", cliente.id).maybeSingle();
+      if (!item) return json({ ok: false, error: "Item da lista de espera não encontrado." }, 404);
+      if (item.status === "cancelado" || item.status === "atendido") {
+        return json({ ok: true, message: "Este item já não está ativo na lista de espera." });
+      }
+      const { error } = await sb.from("lista_espera")
+        .update({ status: "cancelado" }).eq("id", item.id);
+      if (error) return json({ ok: false, error: "Não foi possível sair da lista de espera." }, 500);
       return json({ ok: true });
     }
 
