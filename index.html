@@ -7,11 +7,11 @@
 <meta name="description" content="Toxina botulínica, preenchimento, harmonização facial e limpeza de pele em São Paulo. Agende online na Facial Doctor, sem precisar ligar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
-:root{--rose:#9d5c6e;--rose-d:#9d5c6e;--nude:#f9e8e4;--sage:#7d8b74;--gold:#b98d4f;--ink:#3d2c2c;--muted:#8a6f6f;--bg:#faf5f1;--card:#fff;--line:#eadbd2;--ok:#4c7a57;--err:#b3402e;--rose-soft:#f9e8e4;--footer-bg:#f6ece5;--halo:#f3d9cf;--font-display:'Playfair Display',Georgia,serif;--font-sans:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif}
+:root{--rose:#9d5c6e;--rose-d:#9d5c6e;--nude:#f9e8e4;--sage:#7d8b74;--gold:#b98d4f;--ink:#3d2c2c;--muted:#8a6f6f;--bg:#faf5f1;--card:#fff;--line:#eadbd2;--ok:#4c7a57;--err:#b3402e;--rose-soft:#f9e8e4;--footer-bg:#f6ece5;--halo:#f3d9cf;--font-display:'Playfair Display',Georgia,serif;--font-sans:'Lato',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font-sans);background:var(--bg);color:var(--ink);line-height:1.55}
 body,input,select,textarea,button{font-family:inherit}
@@ -136,6 +136,31 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 .tag.st-concluido{background:#eef2f7;color:#44546a}
 .badge-warn{background:#fdf3d7;color:#8a6d1a;border:1px solid #e8d48a;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 .hidden{display:none!important}
+
+/* Ajustes visuais (facial-doctor-ajustes.css adaptado aos seletores reais) */
+:root{--gold:#8f6f3a;--muted:#5e4d4d;--ink:#3a2b2b;--bg:#f9f6f2}
+header{background:rgba(249,246,242,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.topbar{padding:10px 16px;gap:8px}
+.brand h1{font-size:clamp(1.25rem,6vw,1.9rem);letter-spacing:.12em;line-height:1.1}
+.brand p{font-size:.62rem;letter-spacing:.22em;font-weight:700}
+nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:100%;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{padding:8px 14px;font-size:.9rem;flex:none}
+.hero::before{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(232,205,205,.45),transparent 70%);opacity:1}
+.eyebrow{font-size:.75rem;letter-spacing:.2em;font-weight:700}
+p{line-height:1.6}
+.wa-btn{border:1.5px solid var(--rose);border-radius:999px;padding:8px 20px;min-height:3rem;justify-content:center;font-weight:700}
+.wa-btn .wa-logo{width:30px;height:30px;box-shadow:none}
+.wa-btn .wa-logo svg{width:17px;height:17px}
+@media(max-width:640px){.hero-ctas .wa-btn{width:100%}}
+.card{gap:8px}
+.card h3{margin:0}
+.card p.desc{flex:none;min-height:0;margin:0 0 6px}
+.card .price{margin-top:auto;font-size:1.5rem}
+.card .dur{font-size:.85rem}
+.card .btn{background:transparent;color:var(--rose-d);border:1.5px solid var(--rose);font-weight:700;transition:background .2s,color .2s}
+.card .btn:hover{background:var(--rose);color:#fff;filter:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -158,7 +183,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <h2>Realce sua beleza natural com quem entende de rosto</h2>
     <p>Procedimentos faciais com segurança, técnica e cuidado. Agende online em poucos passos — sem precisar ligar.</p>
     <div class="chips">
-      <span class="chip">🕐 Seg–Sáb 10h–22h · Dom e feriados 14h–20h</span>
+      <span class="chip">Seg–Sáb 10h–22h · Dom e feriados 14h–20h</span>
     </div>
     <div class="hero-ctas">
       <button class="btn" onclick="go('agendar')">Agendar agora</button>
@@ -357,9 +382,9 @@ async function loadProcedures(){
   const procBtn=(p,label)=> String(p.id).startsWith("fb")
     ? `<a class="btn small" style="margin-top:10px;text-align:center" href="https://wa.me/${WHATS}?text=${encodeURIComponent("Olá! Quero agendar "+p.nome+" na Facial Doctor.")}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`
     : `<button class="btn small" style="margin-top:10px" onclick="bkPickProc('${p.id}')">${label}</button>`;
-  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
-  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
-  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">⏱ de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("proc-grid").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
+  $("bk-procs").innerHTML = PROCEDURES.map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><div class="price">${BRL(p.preco)}</div><div class="dur">de 90 a 180 minutos</div>${procBtn(p,"Escolher")}</div>`).join("");
+  const hf=$("home-featured"); if(hf) hf.innerHTML = PROCEDURES.slice(0,3).map(p=>`<div class="card"><h3>${esc(p.nome)}</h3><p class="desc">${esc(p.descricao||"")}</p><div class="price">${BRL(p.preco)}</div><div class="dur">de 90 a 180 minutos</div>${procBtn(p,"Agendar")}</div>`).join("");
 }
 loadProcedures();
 /* ================= MÁSCARAS / CPF ================= */
@@ -467,7 +492,7 @@ async function findNearest(){
       const clash=busy.some(([a,b])=>t<b && t+bkDur()+GAP>a);
       if(!clash){
         const label=(i===0?"hoje":i===1?"amanhã":d.toLocaleDateString("pt-BR",{weekday:"long"}))+", "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+minToStr(t);
-        box.innerHTML=`<button class="nearest-btn" onclick="pickNearest('${isoDate(d)}','${minToStr(t)}')"><span>⚡</span><span>Horário mais próximo disponível: <b>${label}</b><br><small style="color:var(--muted)">Toque para escolher este horário</small></span></button>`;
+        box.innerHTML=`<button class="nearest-btn" onclick="pickNearest('${isoDate(d)}','${minToStr(t)}')"><span>Horário mais próximo disponível: <b>${label}</b><br><small style="color:var(--muted)">Toque para escolher este horário</small></span></button>`;
         return;
       }
     }
