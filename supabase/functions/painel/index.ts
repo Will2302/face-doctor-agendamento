@@ -18,8 +18,52 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 async function autenticar(usuario: string, senha: string) {
   const { data } = await sb.from("funcionarios").select("*").eq("usuario", usuario).maybeSingle();
   if (!data) return null;
+  // Conta bloqueada pelo limite de tentativas não autentica em nenhuma ação
+  // (senão daria para testar senhas pelas outras ações do painel).
+  if (data.bloqueado_ate && new Date(data.bloqueado_ate).getTime() > Date.now()) return null;
   if (!bcrypt.compareSync(senha, data.senha_hash)) return null;
   return data;
+}
+
+/* ---------- Limite de tentativas de login da equipe ----------
+   5 senhas erradas seguidas bloqueiam o login por 15 minutos.
+   Senha certa zera o contador e o bloqueio. Usuário inexistente recebe
+   a mesma resposta genérica de senha errada, sem revelar se existe. */
+const LOGIN_MAX_TENTATIVAS = 5;
+const LOGIN_BLOQUEIO_MIN = 15;
+function msgBloqueio(bloqueadoAte: string): string {
+  const minutos = Math.max(1, Math.ceil((new Date(bloqueadoAte).getTime() - Date.now()) / 60000));
+  return `Muitas tentativas de login. Aguarde ${minutos} minuto${minutos === 1 ? "" : "s"} e tente de novo, ou use "Esqueci minha senha".`;
+}
+async function loginComLimite(usuario: string, senha: string) {
+  const generico = { ok: false as const, status: 401, error: "Usuário ou senha incorretos." };
+  const { data } = await sb.from("funcionarios").select("*").eq("usuario", usuario).maybeSingle();
+  if (!data) return generico;
+  // Bloqueado: recusa sem conferir a senha (nem a certa entra durante o bloqueio).
+  if (data.bloqueado_ate && new Date(data.bloqueado_ate).getTime() > Date.now()) {
+    return { ok: false as const, status: 429, error: msgBloqueio(data.bloqueado_ate) };
+  }
+  if (!bcrypt.compareSync(senha, data.senha_hash)) {
+    const tentativas = (Number(data.tentativas_login) || 0) + 1;
+    if (tentativas >= LOGIN_MAX_TENTATIVAS) {
+      const bloqueadoAte = new Date(Date.now() + LOGIN_BLOQUEIO_MIN * 60 * 1000).toISOString();
+      const { error } = await sb.from("funcionarios")
+        .update({ tentativas_login: 0, bloqueado_ate: bloqueadoAte }).eq("id", data.id);
+      if (error) console.error("Não foi possível bloquear o login:", error.message);
+      return { ok: false as const, status: 429, error: msgBloqueio(bloqueadoAte) };
+    }
+    const { error } = await sb.from("funcionarios")
+      .update({ tentativas_login: tentativas }).eq("id", data.id);
+    if (error) console.error("Não foi possível registrar a tentativa de login:", error.message);
+    return generico;
+  }
+  // Senha certa: zera contador e bloqueio (se havia algum).
+  if ((Number(data.tentativas_login) || 0) > 0 || data.bloqueado_ate) {
+    const { error } = await sb.from("funcionarios")
+      .update({ tentativas_login: 0, bloqueado_ate: null }).eq("id", data.id);
+    if (error) console.error("Não foi possível zerar as tentativas de login:", error.message);
+  }
+  return { ok: true as const, usuario: data };
 }
 
 
@@ -157,7 +201,7 @@ Deno.serve(async (req) => {
       }
       await sb.from("codigos_recuperacao").update({ usado: true }).eq("funcionario_id", func.id).eq("usado", false);
       const { error } = await sb.from("funcionarios")
-        .update({ senha_hash: bcrypt.hashSync(nova, 10), precisa_trocar_senha: false })
+        .update({ senha_hash: bcrypt.hashSync(nova, 10), precisa_trocar_senha: false, tentativas_login: 0, bloqueado_ate: null })
         .eq("id", func.id);
       if (error) return json({ ok: false, error: "Não foi possível salvar a nova senha." }, 500);
       return json({ ok: true });
@@ -166,9 +210,11 @@ Deno.serve(async (req) => {
     if (!usuario || !senha) return json({ ok: false, error: "Digite usuário e senha." }, 400);
 
     if (action === "login") {
+      // CAPTCHA primeiro; depois o limite de tentativas (5 erros = 15 min).
       if (!(await verifyTurnstile(body.turnstile_token))) return json({ ok: false, error: TS_ERROR }, 400);
-      const u = await autenticar(usuario, senha);
-      if (!u) return json({ ok: false, error: "Usuário ou senha incorretos." }, 401);
+      const r = await loginComLimite(usuario, senha);
+      if (!r.ok) return json({ ok: false, error: r.error }, r.status);
+      const u = r.usuario;
       return json({ ok: true, usuario: u.usuario, papel: u.papel, precisa_trocar_senha: u.precisa_trocar_senha });
     }
     if (action === "change-password") {

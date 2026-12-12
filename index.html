@@ -571,7 +571,9 @@ async function staffLogin(){
   if(!tsToken("staff")) return showMsg("st-msg",TS_WAIT,"err");
   try{
     const data=await callPainel({action:"login",usuario:user,senha:pass,turnstile_token:tsToken("staff")}); tsReset("staff");
-    if(!data.ok) return showMsg("st-msg",data.error||"Usuário ou senha incorretos.","err");
+    // Erro do servidor já vem amigável (inclui o bloqueio por tentativas,
+    // com os minutos restantes); só limpa a senha digitada.
+    if(!data.ok){ $("st-pass").value=""; return showMsg("st-msg",data.error||"Usuário ou senha incorretos.","err"); }
     staff={usuario:data.usuario,papel:data.papel,precisa_trocar_senha:data.precisa_trocar_senha};
     staffPass=pass;
     $("st-login").classList.add("hidden");
