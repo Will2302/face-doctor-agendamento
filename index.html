@@ -235,7 +235,12 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <!-- ============ FUNCIONÁRIOS ============ -->
 <section id="view-funcionarios" class="view">
   <h2 style="color:var(--rose-d)">Área de funcionários</h2>
-  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div id="st-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;color:var(--muted);margin-top:10px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
+  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div id="st-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;margin-top:10px"><a href="#" onclick="staffForgotOpen();return false" style="color:var(--rose-d)">Esqueci minha senha</a></p><p style="font-size:13px;color:var(--muted);margin-top:6px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
+  <div id="st-forgot" class="panel hidden"><h3>Recuperar senha</h3>
+    <div id="st-forgot-step1"><p style="color:var(--muted);font-size:14px">Digite seu usuário. Se houver um e-mail cadastrado para ele, enviaremos um código de 6 dígitos para redefinir a senha.</p><label>Usuário *</label><input id="st-forgot-user" autocomplete="username"><div id="st-forgot-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffForgotSend()">Enviar código</button></div></div>
+    <div id="st-forgot-step2" class="hidden"><label>Código recebido por e-mail *</label><input id="st-forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos"><label>Nova senha *</label><input id="st-forgot-pass" type="password" autocomplete="new-password"><label>Confirmar nova senha *</label><input id="st-forgot-pass2" type="password" autocomplete="new-password"><p style="font-size:13px;color:var(--muted);margin-top:6px">A nova senha precisa ter ao menos 6 caracteres. O código vale por 15 minutos.</p><div style="margin-top:12px"><button class="btn" onclick="staffForgotReset()">Redefinir senha</button></div></div>
+    <div id="st-forgot-msg" class="msg"></div>
+    <p style="font-size:13px;margin-top:10px"><a href="#" onclick="staffForgotBack();return false" style="color:var(--rose-d)">Voltar ao login</a></p></div>
   <div id="st-change" class="panel hidden"><h3>Troca de senha obrigatória</h3><p style="color:var(--muted)">Por segurança, altere sua senha (e, se desejar, seu usuário) antes de continuar.</p><label>Novo usuário</label><input id="st-new-user"><label>Nova senha *</label><input id="st-new-pass" type="password"><label>Confirmar nova senha *</label><input id="st-new-pass2" type="password"><div id="st-change-msg" class="msg"></div><button class="btn" onclick="staffChangePassword()">Salvar e continuar</button></div>
   <div id="st-area" class="hidden">
     <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
@@ -243,7 +248,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
     <div class="panel"><h3>Horários bloqueados</h3><div class="row"><div><label>Data</label><input id="bl-data" type="date"></div><div><label>Motivo</label><input id="bl-motivo" placeholder="Ex.: Feriado"></div></div><div class="row"><div><label>Início</label><input id="bl-ini" type="time" value="10:00"></div><div><label>Fim</label><input id="bl-fim" type="time" value="22:00"></div></div><button class="btn small" onclick="staffAddBlock()">Adicionar bloqueio</button><div id="st-blocks"></div></div>
-    <div class="panel" id="st-users-panel"><h3>Usuários</h3><div id="st-users"></div><div class="row"><div><label>Novo usuário</label><input id="nu-user"></div><div><label>Papel</label><select id="nu-role"><option value="funcionario">Funcionário</option><option value="admin">Admin</option></select></div></div><label>Nova senha (inicial 1234 se vazio)</label><input id="nu-pass" type="password" placeholder="1234"><button class="btn small" onclick="staffAddUser()">Adicionar usuário</button></div>
+    <div class="panel" id="st-users-panel"><h3>Usuários</h3><div id="st-users"></div><div class="row"><div><label>Novo usuário</label><input id="nu-user"></div><div><label>Papel</label><select id="nu-role"><option value="funcionario">Funcionário</option><option value="admin">Admin</option></select></div></div><label>E-mail de recuperação de senha (opcional)</label><input id="nu-email" type="email" placeholder="nome@exemplo.com"><label>Nova senha (inicial 1234 se vazio)</label><input id="nu-pass" type="password" placeholder="1234"><button class="btn small" onclick="staffAddUser()">Adicionar usuário</button><p style="font-size:13px;color:var(--muted);margin-top:8px">O e-mail é usado no “Esqueci minha senha” do login da equipe. Cadastre o e-mail de cada usuário na tabela acima.</p></div>
     <div class="panel" id="st-danger" style="border-color:#e5b6ae"><h3>Zona de perigo</h3><p style="font-size:14px">Zerar a base apaga <b>todos os clientes e agendamentos</b>. Procedimentos, configurações e funcionários são mantidos. Somente o super usuário <b>ADMIN</b> pode fazer isso.</p><div id="st-wipe-area"></div></div>
   </div>
 </section>
@@ -574,6 +579,41 @@ async function staffLogin(){
     else staffEnter();
   }catch(e){ tsReset("staff"); showMsg("st-msg","Não foi possível entrar agora. Tente de novo em instantes.","err"); }
 }
+/* ---- Recuperação de senha da equipe ---- */
+function staffForgotOpen(){
+  $("st-forgot-user").value=$("st-user").value.trim();
+  $("st-login").classList.add("hidden"); $("st-forgot").classList.remove("hidden");
+  $("st-forgot-step1").classList.remove("hidden"); $("st-forgot-step2").classList.add("hidden");
+  hideMsg("st-forgot-msg"); renderTurnstile("staff-forgot","st-forgot-turnstile");
+}
+function staffForgotBack(){
+  $("st-forgot").classList.add("hidden"); $("st-login").classList.remove("hidden");
+  ["st-forgot-code","st-forgot-pass","st-forgot-pass2"].forEach(i=>$(i).value="");
+  hideMsg("st-forgot-msg"); tsReset("staff-forgot"); renderTurnstile("staff","st-turnstile");
+}
+async function staffForgotSend(){
+  const user=$("st-forgot-user").value.trim(); hideMsg("st-forgot-msg");
+  if(!user) return showMsg("st-forgot-msg","Digite o usuário.","err");
+  if(!tsToken("staff-forgot")) return showMsg("st-forgot-msg",TS_WAIT,"err");
+  try{
+    const data=await callPainel({action:"forgot-password",usuario:user,turnstile_token:tsToken("staff-forgot")}); tsReset("staff-forgot");
+    if(!data.ok) return showMsg("st-forgot-msg",data.error||"Não foi possível enviar o código.","err");
+    $("st-forgot-step1").classList.add("hidden"); $("st-forgot-step2").classList.remove("hidden");
+    showMsg("st-forgot-msg",data.message||"Se houver um e-mail cadastrado para esse usuário, você receberá um código de recuperação em instantes.","ok");
+  }catch(e){ tsReset("staff-forgot"); showMsg("st-forgot-msg","Não foi possível enviar o código agora. Tente de novo em instantes.","err"); }
+}
+async function staffForgotReset(){
+  const user=$("st-forgot-user").value.trim(), code=$("st-forgot-code").value.replace(/\D/g,""), p1=$("st-forgot-pass").value, p2=$("st-forgot-pass2").value;
+  if(code.length!==6) return showMsg("st-forgot-msg","Digite o código de 6 dígitos recebido por e-mail.","err");
+  if(!p1||p1.length<6) return showMsg("st-forgot-msg","A nova senha precisa ter ao menos 6 caracteres.","err");
+  if(p1!==p2) return showMsg("st-forgot-msg","As senhas não conferem.","err");
+  try{
+    const data=await callPainel({action:"reset-password",usuario:user,codigo:code,nova_senha:p1});
+    if(!data.ok) return showMsg("st-forgot-msg",data.error||"Código inválido ou expirado.","err");
+    staffForgotBack(); $("st-user").value=user; $("st-pass").value="";
+    showMsg("st-msg","Senha redefinida. Entre com a nova senha.","ok");
+  }catch(e){ showMsg("st-forgot-msg","Não foi possível redefinir a senha agora. Tente de novo em instantes.","err"); }
+}
 function staffEnter(){
   $("st-change").classList.add("hidden"); $("st-area").classList.remove("hidden");
   $("st-who").textContent="Logado como "+staff.usuario+" ("+staff.papel+")";
@@ -596,7 +636,7 @@ async function staffChangePassword(){
 }
 function staffLogout(){
   staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
-  $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
+  $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-forgot").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
 }
 async function staffLoadAgenda(){
   const d=$("st-date").value; if(!d||!staff) return;
@@ -650,17 +690,26 @@ async function staffAddBlock(){
   if(!r.ok) return alert(r.error||"Não foi possível adicionar o bloqueio.");
   staffLoadBlocks();
 }
+let staffUsers=[];
 async function staffLoadUsers(){
   if(!staff||staff.papel!=="admin") return;
   const data=await callPainel({action:"list-users",usuario:staff.usuario,senha:staffPass});
-  const users=data.ok?data.users:[];
-  $("st-users").innerHTML=`<table><tr><th>Usuário</th><th>Papel</th><th>Trocar senha?</th></tr>${users.map(u=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.papel)}</td><td>${u.precisa_trocar_senha?"Sim":"Não"}</td></tr>`).join("")}</table>`;
+  staffUsers=data.ok?data.users:[];
+  $("st-users").innerHTML=`<table><tr><th>Usuário</th><th>Papel</th><th>Trocar senha?</th><th>E-mail de recuperação</th></tr>${staffUsers.map((u,i)=>`<tr><td>${esc(u.usuario)}</td><td>${esc(u.papel)}</td><td>${u.precisa_trocar_senha?"Sim":"Não"}</td><td><input id="ue-${i}" type="email" value="${esc(u.email||"")}" placeholder="sem e-mail" style="min-width:180px"> <button class="btn small ghost" onclick="staffSetEmail(${i})">Salvar</button></td></tr>`).join("")}</table>`;
+}
+async function staffSetEmail(i){
+  const u=staffUsers[i]; if(!u) return;
+  const email=$("ue-"+i).value.trim();
+  const data=await callPainel({action:"set-email",usuario:staff.usuario,senha:staffPass,usuario_alvo:u.usuario,email});
+  if(!data.ok) return alert(data.error||"Não foi possível salvar o e-mail.");
+  alert("E-mail de "+u.usuario+" salvo."); staffLoadUsers();
 }
 async function staffAddUser(){
-  const u=$("nu-user").value.trim(), role=$("nu-role").value, p=$("nu-pass").value||"1234";
+  const u=$("nu-user").value.trim(), role=$("nu-role").value, p=$("nu-pass").value||"1234", email=$("nu-email").value.trim();
   if(!u) return alert("Digite o usuário.");
-  const data=await callPainel({action:"add-user",usuario:staff.usuario,senha:staffPass,novo_usuario:u,papel:role,senha_inicial:p});
+  const data=await callPainel({action:"add-user",usuario:staff.usuario,senha:staffPass,novo_usuario:u,papel:role,senha_inicial:p,email});
   if(!data.ok) return alert(data.error||"Não foi possível criar.");
+  ["nu-user","nu-pass","nu-email"].forEach(i=>$(i).value="");
   staffLoadUsers();
 }
 /* ---- Zerar base: só ADMIN, em etapas, com a senha do usuário logado ---- */
