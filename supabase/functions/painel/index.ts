@@ -341,6 +341,79 @@ Deno.serve(async (req) => {
       if (e2.error) return json({ ok: false, error: "Não foi possível zerar: " + e2.error.message }, 500);
       return json({ ok: true });
     }
+    if (action === "report") {
+      // Relatório do período (qualquer funcionário autenticado).
+      // Receita estimada = soma do preço ATUAL do procedimento apenas dos
+      // agendamentos "confirmado" e "concluído" (pendente/cancelado fora).
+      // Não há preço histórico gravado no agendamento, por isso "estimada".
+      const inicio = String(body.inicio || ""), fim = String(body.fim || "");
+      const dataOk = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + "T12:00:00Z").getTime()) &&
+        new Date(d + "T12:00:00Z").toISOString().slice(0, 10) === d;
+      if (!dataOk(inicio) || !dataOk(fim)) return json({ ok: false, error: "Informe data de início e fim válidas." }, 400);
+      const dias = Math.round((new Date(fim + "T12:00:00Z").getTime() - new Date(inicio + "T12:00:00Z").getTime()) / 86400000);
+      if (dias < 0) return json({ ok: false, error: "A data de início precisa ser antes da data de fim." }, 400);
+      if (dias + 1 > 366) return json({ ok: false, error: "Período máximo do relatório: 366 dias." }, 400);
+      const statusFiltro = String(body.status || "");
+      if (statusFiltro && !["pendente", "confirmado", "concluído", "cancelado"].includes(statusFiltro)) {
+        return json({ ok: false, error: "Status inválido." }, 400);
+      }
+      const filtroProf = String(body.profissional_id || "");
+      // Pagina de 1000 em 1000 para não truncar períodos grandes.
+      const rows: Record<string, unknown>[] = [];
+      for (let de = 0; ; de += 1000) {
+        let q = sb.from("agendamentos")
+          .select("id, data, hora, status, profissional_id, clientes(nome_completo, telefone, email), procedimentos(nome, preco), profissionais(nome, especialidade)")
+          .gte("data", inicio).lte("data", fim);
+        if (statusFiltro) q = q.eq("status", statusFiltro);
+        if (filtroProf === "sem") q = q.is("profissional_id", null);
+        else if (filtroProf) q = q.eq("profissional_id", filtroProf);
+        const { data, error } = await q.order("data").order("hora").range(de, de + 999);
+        if (error) return json({ ok: false, error: "Não foi possível gerar o relatório." }, 500);
+        rows.push(...((data || []) as Record<string, unknown>[]));
+        if (!data || data.length < 1000) break;
+      }
+      const agendamentos = rows.map((a) => {
+        const c = (a.clientes || {}) as Record<string, unknown>;
+        const pr = (a.procedimentos || {}) as Record<string, unknown>;
+        const pf = (a.profissionais || {}) as Record<string, unknown>;
+        return {
+          id: a.id, data: a.data, hora: String(a.hora || "").slice(0, 5), status: a.status,
+          cliente_nome: c.nome_completo || "", cliente_telefone: c.telefone || "", cliente_email: c.email || "",
+          procedimento: pr.nome || "", preco: Number(pr.preco) || 0,
+          profissional_id: a.profissional_id || null,
+          profissional: pf.nome || "Sem preferência",
+        };
+      });
+      const contaReceita = (st: unknown) => st === "confirmado" || st === "concluído";
+      const porStatus: Record<string, number> = { pendente: 0, confirmado: 0, "concluído": 0, cancelado: 0 };
+      const mapProc = new Map<string, { nome: string; total: number; receita_estimada: number }>();
+      const mapProf = new Map<string, { profissional_id: string | null; nome: string; total: number; receita_estimada: number }>();
+      let receita = 0;
+      for (const a of agendamentos) {
+        if (String(a.status) in porStatus) porStatus[String(a.status)]++;
+        const rec = contaReceita(a.status) ? a.preco : 0;
+        receita += rec;
+        const kp = a.procedimento || "(sem procedimento)";
+        const ep = mapProc.get(kp) || { nome: kp, total: 0, receita_estimada: 0 };
+        ep.total++; ep.receita_estimada += rec; mapProc.set(kp, ep);
+        const kf = String(a.profissional_id || "sem");
+        const ef = mapProf.get(kf) || { profissional_id: a.profissional_id as string | null, nome: a.profissional, total: 0, receita_estimada: 0 };
+        ef.total++; ef.receita_estimada += rec; mapProf.set(kf, ef);
+      }
+      const ordena = <T extends { total: number; receita_estimada: number }>(arr: T[]) =>
+        arr.sort((x, y) => y.receita_estimada - x.receita_estimada || y.total - x.total);
+      return json({
+        ok: true, inicio, fim, agendamentos,
+        resumo: {
+          total: agendamentos.length,
+          por_status: porStatus,
+          por_procedimento: ordena([...mapProc.values()]),
+          por_profissional: ordena([...mapProf.values()]),
+          receita_estimada: Math.round(receita * 100) / 100,
+          receita_definicao: "Soma do preço atual do procedimento apenas dos agendamentos confirmado e concluído (pendente e cancelado não entram).",
+        },
+      });
+    }
     if (action === "professionals-list") {
       // Qualquer funcionário lista (filtro da agenda); gerenciar é só admin.
       const { data, error } = await sb.from("profissionais")

@@ -247,6 +247,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div id="st-area" class="hidden">
     <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
     <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><label>Profissional</label><select id="st-prof-filter"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
+    <div class="panel"><h3>Relatórios</h3><div class="row"><div><label>Início</label><input id="rp-inicio" type="date"></div><div><label>Fim</label><input id="rp-fim" type="date"></div></div><div class="row"><div><label>Status</label><select id="rp-status"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="confirmado">Confirmado</option><option value="concluído">Concluído</option><option value="cancelado">Cancelado</option></select></div><div><label>Profissional</label><select id="rp-prof"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffReport()">Gerar relatório</button><button class="btn small ghost" id="rp-export" onclick="staffReportCsv()" disabled>Exportar CSV</button></div><p style="font-size:13px;color:var(--muted);margin-top:8px">Receita estimada: soma do preço atual do procedimento só dos agendamentos confirmados e concluídos. Período máximo de 366 dias.</p><div id="rp-msg" class="msg"></div><div id="rp-result"></div></div>
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
     <div class="panel" id="st-profs-panel"><h3>Profissionais</h3><div id="st-profs"></div><div class="row"><div><label>Nome do profissional</label><input id="np-nome" placeholder="Ex.: Dra. Exemplo"></div><div><label>Especialidade</label><input id="np-esp" placeholder="Ex.: Harmonização facial"></div></div><button class="btn small" onclick="staffAddProfessional()">Adicionar profissional</button><p style="font-size:13px;color:var(--muted);margin-top:8px">Os profissionais ativos aparecem para a cliente escolher no agendamento. Desativar não apaga os agendamentos já marcados.</p></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
@@ -686,6 +687,7 @@ function staffEnter(){
     ? '<button class="btn danger" onclick="wipeStep1()">Zerar base de dados</button>'
     : '<p style="font-size:14px;color:var(--muted)">Somente o super usuário ADMIN pode zerar a base.</p>';
   const d=new Date(); $("st-date").value=isoDate(d);
+  $("rp-inicio").value=isoDate(new Date(d.getFullYear(),d.getMonth(),1)); $("rp-fim").value=isoDate(new Date(d.getFullYear(),d.getMonth()+1,0));
   staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers();
 }
 async function staffChangePassword(){
@@ -698,6 +700,7 @@ async function staffChangePassword(){
 }
 function staffLogout(){
   staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
+  lastReport=null; $("rp-result").innerHTML=""; $("rp-export").disabled=true; hideMsg("rp-msg");
   $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-forgot").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
 }
 async function staffLoadAgenda(){
@@ -737,6 +740,7 @@ async function staffLoadProfessionals(){
   const filtro=$("st-prof-filter"); const atual=filtro.value;
   filtro.innerHTML='<option value="">Todos os profissionais</option><option value="sem">Sem profissional</option>'+staffProfessionals.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}${p.ativo?"":" (inativo)"}</option>`).join("");
   filtro.value=[...filtro.options].some(o=>o.value===atual)?atual:"";
+  const filtroRp=$("rp-prof"); if(filtroRp){ const atualRp=filtroRp.value; filtroRp.innerHTML=filtro.innerHTML; filtroRp.value=[...filtroRp.options].some(o=>o.value===atualRp)?atualRp:""; }
   if(staff.papel!=="admin") return;
   $("st-profs").innerHTML=`<table><tr><th>Nome</th><th>Especialidade</th><th>Ativo?</th><th>Ações</th></tr>${staffProfessionals.map((p,i)=>`<tr><td><input id="pr-nome-${i}" value="${esc(p.nome)}" style="min-width:150px"></td><td><input id="pr-esp-${i}" value="${esc(p.especialidade||"")}" placeholder="Especialidade" style="min-width:150px"></td><td>${p.ativo?"Sim":"Não"}</td><td><button class="btn small ghost" onclick="staffEditProfessional(${i})">Salvar</button> <button class="btn small ${p.ativo?"danger":""}" onclick="staffToggleProfessional(${i})">${p.ativo?"Desativar":"Ativar"}</button></td></tr>`).join("")||'<tr><td colspan="4">Nenhum profissional cadastrado.</td></tr>'}</table>`;
 }
@@ -784,6 +788,43 @@ async function staffAddBlock(){
   const r=await callPainelStaff("block-add",{data:d,hora_inicio:ini+":00",hora_fim:fim+":00",motivo:mot||null});
   if(!r.ok) return alert(r.error||"Não foi possível adicionar o bloqueio.");
   staffLoadBlocks();
+}
+/* ---- Relatórios com exportação CSV ---- */
+let lastReport=null;
+async function staffReport(){
+  if(!staff) return;
+  const inicio=$("rp-inicio").value, fim=$("rp-fim").value;
+  hideMsg("rp-msg");
+  if(!inicio||!fim) return showMsg("rp-msg","Informe a data de início e a data de fim.","err");
+  if(fim<inicio) return showMsg("rp-msg","A data de início precisa ser antes da data de fim.","err");
+  const r=await callPainelStaff("report",{inicio,fim,status:$("rp-status").value||undefined,profissional_id:$("rp-prof").value||undefined});
+  if(!r.ok){ lastReport=null; $("rp-export").disabled=true; return showMsg("rp-msg",r.error||"Não foi possível gerar o relatório.","err"); }
+  lastReport=r; $("rp-export").disabled=false;
+  const res=r.resumo||{}, ag=r.agendamentos||[];
+  const tbl=(titulo,cabecalho,linhas)=>`<h3 style="margin-top:14px">${titulo}</h3><table><tr>${cabecalho.map(c=>`<th>${c}</th>`).join("")}</tr>${linhas||`<tr><td colspan="${cabecalho.length}">Nada no período.</td></tr>`}</table>`;
+  $("rp-result").innerHTML=
+    `<p style="margin-top:10px"><b>${res.total||0}</b> agendamento(s) de ${new Date(inicio+"T12:00:00").toLocaleDateString("pt-BR")} a ${new Date(fim+"T12:00:00").toLocaleDateString("pt-BR")} · Receita estimada: <b>${BRL(res.receita_estimada||0)}</b></p>`+
+    tbl("Por status",["Status","Total"],Object.entries(res.por_status||{}).map(([k,v])=>`<tr><td><span class="tag st-${k}">${esc(k)}</span></td><td>${v}</td></tr>`).join(""))+
+    tbl("Por procedimento",["Procedimento","Total","Receita estimada"],(res.por_procedimento||[]).map(x=>`<tr><td>${esc(x.nome)}</td><td>${x.total}</td><td>${BRL(x.receita_estimada)}</td></tr>`).join(""))+
+    tbl("Por profissional",["Profissional","Total","Receita estimada"],(res.por_profissional||[]).map(x=>`<tr><td>${esc(x.nome)}</td><td>${x.total}</td><td>${BRL(x.receita_estimada)}</td></tr>`).join(""))+
+    tbl("Agendamentos",["Data","Hora","Cliente","Procedimento","Profissional","Status","Preço"],ag.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(a.hora)}</td><td>${esc(a.cliente_nome)}<br><small>${esc(a.cliente_telefone)}${a.cliente_email?" · "+esc(a.cliente_email):""}</small></td><td>${esc(a.procedimento)}</td><td>${esc(a.profissional)}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${BRL(a.preco)}</td></tr>`).join(""));
+}
+async function staffReportCsv(){
+  if(!lastReport) return showMsg("rp-msg","Gere o relatório antes de exportar.","err");
+  const campo=v=>{ const s=String(v??""); return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const preco=v=>Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const linhas=[["Data","Hora","Cliente","Telefone","E-mail","Procedimento","Profissional","Status","Preço (R$)"].join(";")];
+  (lastReport.agendamentos||[]).forEach(a=>linhas.push([new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR"),a.hora,a.cliente_nome,a.cliente_telefone,a.cliente_email,a.procedimento,a.profissional,a.status,preco(a.preco)].map(campo).join(";")));
+  // BOM UTF-8 + separador ";" para abrir certo no Excel em português.
+  const nome=`relatorio-facial-doctor-${lastReport.inicio}-${lastReport.fim}.csv`;
+  const blob=new Blob(["\uFEFF"+linhas.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  try{
+    const file=new File([blob],nome,{type:"text/csv"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:nome}); return; }
+  }catch(e){ if(e&&e.name==="AbortError") return; }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 let staffUsers=[];
 async function staffLoadUsers(){
