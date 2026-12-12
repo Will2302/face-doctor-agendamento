@@ -150,6 +150,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
 <main>
 <!-- ============ HOME ============ -->
 <section id="view-home" class="view active">
+  <div id="home-msg" class="msg"></div>
   <div class="hero">
     <p class="eyebrow">Estética Facial Premium</p>
     <h2>Realce sua beleza natural com quem entende de rosto</h2>
@@ -210,7 +211,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
     <div class="row"><div><label>E-mail *</label><input id="c-email" type="email" autocomplete="email"></div><div><label>Observações (alergias, gestação etc.)</label><input id="c-obs"></div></div>
-    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD).</label>
+    <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD). <a href="#" onclick="go('privacidade');return false" style="color:var(--rose-d)">Política de privacidade</a></label>
     <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos enviado para o seu e-mail.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código por e-mail</button></div>
     <div id="bk-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
     <div id="bk-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:16px"></div>
@@ -230,7 +231,8 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <h3>Meus dados</h3><div id="my-profile-msg" class="msg"></div>
     <div class="row"><div><label>Nome completo</label><input id="pf-nome"></div><div><label>Telefone / WhatsApp</label><input id="pf-tel"></div></div>
     <div class="row"><div><label>Data de nascimento</label><input id="pf-nasc" type="date"></div><div><label>E-mail</label><input id="pf-email" type="email"></div></div>
-    <div style="margin-top:12px"><button class="btn small" onclick="myUpdateProfile()">Salvar meus dados</button> <button class="btn ghost" onclick="myLogout()">Sair</button></div></div>
+    <div style="margin-top:12px"><button class="btn small" onclick="myUpdateProfile()">Salvar meus dados</button> <button class="btn ghost" onclick="myLogout()">Sair</button></div>
+    <div style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><h3>Privacidade</h3><p style="font-size:14px;color:var(--muted)">Você pode pedir a exclusão do seu cadastro e dos seus agendamentos a qualquer momento, conforme a LGPD. Isso apaga seus dados do site e <b>não tem volta</b>.</p><button class="btn small danger" onclick="myDeleteAccount()">Excluir meus dados</button> <a href="#" onclick="go('privacidade');return false" style="font-size:14px;color:var(--rose-d)">Ler a política de privacidade</a></div></div>
 </section>
 <!-- ============ FUNCIONÁRIOS ============ -->
 <section id="view-funcionarios" class="view">
@@ -252,8 +254,30 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="panel" id="st-danger" style="border-color:#e5b6ae"><h3>Zona de perigo</h3><p style="font-size:14px">Zerar a base apaga <b>todos os clientes e agendamentos</b>. Procedimentos, configurações e funcionários são mantidos. Somente o super usuário <b>ADMIN</b> pode fazer isso.</p><div id="st-wipe-area"></div></div>
   </div>
 </section>
+<!-- ============ PRIVACIDADE / LGPD ============ -->
+<section id="view-privacidade" class="view">
+  <h2 style="color:var(--rose-d)">Privacidade</h2>
+  <div class="panel">
+    <p style="font-size:14px;color:var(--muted)">Texto de demonstração, para revisão da clínica antes do uso oficial. Responsável pelos dados: [nome da empresa/CNPJ a preencher].</p>
+    <h3>Quais dados coletamos</h3>
+    <p>Quando você agenda pelo site, guardamos: <b>nome completo, CPF, data de nascimento, telefone/WhatsApp, e-mail</b> e os seus <b>agendamentos</b> (procedimento, data, hora e observações que você escrever, como alergias).</p>
+    <h3>Para que usamos</h3>
+    <p>Só para <b>marcar, confirmar, remarcar e cancelar</b> o seu atendimento, enviar o <b>código de validação</b> e os <b>avisos por e-mail</b> (confirmação e lembrete) e falar com você sobre o agendamento. Não vendemos seus dados nem usamos para propaganda de terceiros.</p>
+    <h3>Onde ficam</h3>
+    <p>Os dados ficam em banco de dados da <b>Supabase</b>, em servidor na região de <b>São Paulo</b>, com acesso restrito à equipe da clínica. O site é hospedado na <b>Cloudflare</b>, que também faz a verificação de segurança (CAPTCHA) contra robôs. Os e-mails de código e aviso são enviados pela <b>Resend</b>. Esses serviços tratam os dados apenas para o site funcionar.</p>
+    <h3>Por quanto tempo</h3>
+    <p>Enquanto o seu cadastro estiver ativo, para facilitar novos agendamentos e manter o seu histórico de atendimentos. Cópias de segurança (backup) são guardadas por algumas semanas e depois apagadas. Você pode pedir a exclusão a qualquer momento (abaixo).</p>
+    <h3>Seus direitos (LGPD)</h3>
+    <p>Você pode <b>ver e corrigir</b> seus dados em <b>Meus agendamentos → Meus dados</b>, e <b>excluir</b> seu cadastro e agendamentos pelo botão <b>“Excluir meus dados”</b> na mesma tela. A exclusão é imediata e não tem volta. Se preferir, peça pelo WhatsApp ou e-mail abaixo.</p>
+    <h3>Cookies e armazenamento</h3>
+    <p>O site <b>não usa cookies de propaganda nem de rastreamento</b>. A sessão de “Meus agendamentos” fica só na memória do navegador e some ao sair ou fechar a página. A verificação de segurança da Cloudflare pode guardar itens técnicos necessários para confirmar que você não é um robô.</p>
+    <h3>Contato</h3>
+    <p>Dúvidas sobre seus dados: WhatsApp <a href="https://wa.me/5511900000000" target="_blank" rel="noopener">(11) 90000-0000</a> ou e-mail agendamento@facedoctoribirapuera.com.br.</p>
+    <p style="margin-top:14px"><button class="btn ghost" onclick="go('home')">Voltar ao início</button></p>
+  </div>
+</section>
 </main>
-<footer><div class="foot-brand">Facial Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Exemplo, 1000 · Sala 101 · Centro · São Paulo/SP · CEP 01000-000<br>WhatsApp (11) 90000-0000 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h<br><a href="#" onclick="go('funcionarios');return false" style="color:var(--muted);font-size:12px">Área da equipe</a></footer>
+<footer><div class="foot-brand">Facial Doctor</div>Botox &amp; Rejuvenescimento Facial<br>Av. Exemplo, 1000 · Sala 101 · Centro · São Paulo/SP · CEP 01000-000<br>WhatsApp (11) 90000-0000 · Seg–Sáb 10h–22h · Dom e feriados 14h–20h<br><a href="#" onclick="go('privacidade');return false" style="color:var(--muted);font-size:12px">Privacidade</a> · <a href="#" onclick="go('funcionarios');return false" style="color:var(--muted);font-size:12px">Área da equipe</a></footer>
 <!-- modal genérico -->
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <script>
@@ -546,9 +570,23 @@ async function myRescheduleDo(id){
   catch(e){ return alert("Não foi possível remarcar: "+(e.message||e)); }
   closeModal(); await myLoad();
 }
+function myDeleteAccount(){
+  openModal(`<h3>Excluir meus dados?</h3><p>Isso apaga o seu <b>cadastro</b> e <b>todos os seus agendamentos</b> do site, conforme a LGPD. <b>Não tem volta</b> e você precisará se cadastrar de novo para agendar.</p><p style="margin-top:14px"><button class="btn danger" onclick="myDeleteAccountConfirm()">Entendi, continuar</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
+}
+function myDeleteAccountConfirm(){
+  openModal(`<h3>Tem certeza?</h3><p>Para confirmar, digite <b>EXCLUIR</b> abaixo:</p><label>Digite EXCLUIR *</label><input id="del-confirm" autocomplete="off" placeholder="EXCLUIR"><div id="del-msg" class="msg"></div><p style="margin-top:14px"><button class="btn danger" onclick="myDeleteAccountDo()">Excluir definitivamente</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
+}
+async function myDeleteAccountDo(){
+  if($("del-confirm").value.trim().toUpperCase()!=="EXCLUIR") return showMsg("del-msg","Digite EXCLUIR para confirmar.","err");
+  try{ await callCliente({action:"delete-account",token:clienteToken}); }
+  catch(e){ return showMsg("del-msg",String(e.message||e),"err"); }
+  closeModal(); myLogout(); go("home");
+  showMsg("home-msg","Seus dados foram excluídos. Obrigado por ter nos procurado — quando quiser agendar de novo, é só fazer um novo cadastro.","ok");
+}
 function myLogout(){
   clearInterval(my.timer); my={cliente:null,email:null,id:null,codeExp:0,timer:null}; clienteToken=null;
-  ["my-id","my-code-in"].forEach(i=>$(i).value="");
+  ["my-id","my-code-in","pf-nome","pf-tel","pf-nasc","pf-email"].forEach(i=>$(i).value="");
+  $("my-list").innerHTML=""; $("my-history").innerHTML=""; hideMsg("my-profile-msg");
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");
 }

@@ -287,6 +287,24 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, error: "Sessão expirada. Peça um novo código para entrar." }, 401);
     }
 
+    if (action === "delete-account") {
+      // LGPD: a própria cliente, com sessão válida, apaga cadastro e agendamentos.
+      const { error: eAg } = await sb.from("agendamentos").delete().eq("cliente_id", cliente.id);
+      if (eAg) return json({ ok: false, error: "Não foi possível excluir seus dados agora. Tente de novo ou fale com a clínica." }, 500);
+      const { error: eSes } = await sb.from("sessoes_cliente").delete().eq("cliente_id", cliente.id);
+      if (eSes) return json({ ok: false, error: "Não foi possível excluir seus dados agora. Tente de novo ou fale com a clínica." }, 500);
+      // Códigos de validação antigos (por e-mail/CPF): limpeza complementar,
+      // falha aqui não impede a exclusão do cadastro.
+      const ids = [cliente.email, String(cliente.cpf || "").replace(/\D/g, "")].filter(Boolean);
+      if (ids.length) {
+        const { error: eCod } = await sb.from("codigos_validacao").delete().in("identificador", ids);
+        if (eCod) console.warn("Falha ao limpar códigos de validação na exclusão:", eCod.message);
+      }
+      const { error: eCli } = await sb.from("clientes").delete().eq("id", cliente.id);
+      if (eCli) return json({ ok: false, error: "Não foi possível excluir seu cadastro agora. Tente de novo ou fale com a clínica." }, 500);
+      return json({ ok: true });
+    }
+
     if (action === "my") {
       const { data: agendamentos } = await sb
         .from("agendamentos")
