@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: "Não autorizado." }, 401);
   }
   try {
-    const [clientes, procedimentos, funcionarios, agendamentos, bloqueios] =
+    const [clientes, procedimentos, funcionarios, agendamentos, bloqueios, profissionais, lista_espera, auditoria] =
       await Promise.all([
         lerTabela("clientes", "*"),
         lerTabela("procedimentos", "*"),
@@ -79,19 +79,25 @@ Deno.serve(async (req: Request) => {
         lerTabela("funcionarios", "id, usuario, nome, papel, email, precisa_trocar_senha, criado_em"),
         lerTabela("agendamentos", "*"),
         lerTabela("bloqueios", "*"),
+        lerTabela("profissionais", "*"),
+        lerTabela("lista_espera", "*"),
+        lerTabela("auditoria", "*"),
       ]);
     const geradoEm = new Date();
     const backup = {
       ok: true,
       gerado_em: geradoEm.toISOString(),
       projeto: "face-doctor-agendamento",
-      tabelas: { clientes, procedimentos, funcionarios, agendamentos, bloqueios },
+      tabelas: { clientes, procedimentos, funcionarios, agendamentos, bloqueios, profissionais, lista_espera, auditoria },
       contagens: {
         clientes: clientes.length,
         procedimentos: procedimentos.length,
         funcionarios: funcionarios.length,
         agendamentos: agendamentos.length,
         bloqueios: bloqueios.length,
+        profissionais: profissionais.length,
+        lista_espera: lista_espera.length,
+        auditoria: auditoria.length,
       },
     };
     const dia = geradoEm.toISOString().slice(0, 10);
