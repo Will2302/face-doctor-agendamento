@@ -100,7 +100,7 @@ async function clienteDaSessao(token: unknown) {
 // daquele profissional E os sem profissional (bloqueio geral). Sem
 // profissional_id ("sem preferência"/consulta geral), todos ocupam.
 async function intervalosOcupados(de: string, ate: string, profissionalId?: string | null) {
-  const busy: { data: string; inicio: string; fim: string }[] = [];
+  const busy: { data: string; inicio: string; fim: string; tipo: "agendamento" | "bloqueio" }[] = [];
   let q = sb
     .from("agendamentos")
     .select("data, hora, profissional_id, procedimentos(duracao_min)")
@@ -112,7 +112,7 @@ async function intervalosOcupados(de: string, ate: string, profissionalId?: stri
   for (const a of ag || []) {
     const ini = horaParaMin(a.hora);
     const dur = duracaoMin((a as any).procedimentos?.duracao_min);
-    busy.push({ data: a.data, inicio: minParaHora(ini), fim: minParaHora(ini + dur) });
+    busy.push({ data: a.data, inicio: minParaHora(ini), fim: minParaHora(ini + dur), tipo: "agendamento" });
   }
   const { data: bl } = await sb
     .from("bloqueios")
@@ -124,6 +124,7 @@ async function intervalosOcupados(de: string, ate: string, profissionalId?: stri
       data: b.data,
       inicio: String(b.hora_inicio).slice(0, 5),
       fim: String(b.hora_fim).slice(0, 5),
+      tipo: "bloqueio",
     });
   }
   return busy;
@@ -244,15 +245,12 @@ async function auditar(ev: {
   }
 }
 
-/* ---------- Lista de espera ----------
-   Ao cancelar um agendamento, avisa por e-mail quem aguarda naquela data
-   para o mesmo procedimento, em período e profissional compatíveis.
+/* ---------- Lista de espera por horário ocupado ----------
+   Ao cancelar um agendamento, avisa por e-mail quem aguarda exatamente
+   aquela data, procedimento e HORA (hora_preferida), com profissional
+   compatível. Registros antigos sem hora_preferida não são avisados.
    Falha de e-mail nunca desfaz o cancelamento; quem não recebeu o e-mail
    continua "aguardando" para ser avisado num próximo cancelamento. */
-function periodoDaHora(hora: string): string {
-  const h = horaParaMin(hora);
-  return h < 12 * 60 ? "manha" : h < 18 * 60 ? "tarde" : "noite";
-}
 async function avisarListaEspera(ag: {
   id?: string; cliente_id?: string | null; procedimento_id?: string | null;
   profissional_id?: string | null; data: string; hora: string;
@@ -262,16 +260,15 @@ async function avisarListaEspera(ag: {
     if (!ag.procedimento_id) return;
     const { data: fila, error } = await sb
       .from("lista_espera")
-      .select("id, cliente_id, profissional_id, periodo, clientes(nome_completo, email)")
+      .select("id, cliente_id, profissional_id, hora_preferida, clientes(nome_completo, email)")
       .eq("data_preferida", ag.data)
+      .eq("hora_preferida", String(ag.hora).slice(0, 5) + ":00")
       .eq("procedimento_id", ag.procedimento_id)
       .eq("status", "aguardando")
       .order("criado_em", { ascending: true });
     if (error) { console.error("Falha ao buscar lista de espera:", error.message); return; }
-    const periodo = periodoDaHora(ag.hora);
     for (const item of fila || []) {
       if (ag.cliente_id && item.cliente_id === ag.cliente_id) continue; // não avisa quem cancelou
-      if (item.periodo !== "qualquer" && item.periodo !== periodo) continue;
       // Profissional compatível: sem preferência de um dos lados, ou o mesmo.
       if (item.profissional_id && ag.profissional_id && item.profissional_id !== ag.profissional_id) continue;
       const cli = (item as any).clientes || {};
@@ -560,16 +557,21 @@ Deno.serve(async (req: Request) => {
       const procedimentoId = String(body.procedimento_id || "");
       const profissionalId = body.profissional_id ? String(body.profissional_id) : null;
       const dataPreferida = String(body.data_preferida || body.data || "");
+      const horaPreferida = String(body.hora_preferida || body.hora || "").slice(0, 5);
+      // periodo continua existindo por compatibilidade; a lista é por hora exata.
       const periodo = String(body.periodo || "qualquer");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPreferida)) {
-        return json({ ok: false, error: "Escolha a data preferida para a lista de espera." }, 400);
+        return json({ ok: false, error: "Escolha a data do horário ocupado para a lista de espera." }, 400);
+      }
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(horaPreferida)) {
+        return json({ ok: false, error: "Escolha o horário ocupado (HH:MM) para entrar na lista de espera." }, 400);
       }
       if (!["manha", "tarde", "noite", "qualquer"].includes(periodo)) {
         return json({ ok: false, error: "Período inválido." }, 400);
       }
       const hojeSP = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
       if (dataPreferida < hojeSP) {
-        return json({ ok: false, error: "A data preferida já passou. Escolha uma data a partir de hoje." }, 400);
+        return json({ ok: false, error: "Essa data já passou. Escolha um horário ocupado a partir de hoje." }, 400);
       }
       const { data: proc } = await sb.from("procedimentos")
         .select("id, nome").eq("id", procedimentoId).eq("ativo", true).maybeSingle();
@@ -581,38 +583,44 @@ Deno.serve(async (req: Request) => {
         if (!prof) return json({ ok: false, error: "Profissional não encontrado ou indisponível." }, 404);
         profissionalNome = prof.nome;
       }
-      // Evita duplicado: já aguardando o mesmo procedimento na mesma data.
+      // Evita duplicado: já aguardando o mesmo procedimento na mesma data e hora.
       const { data: jaEsta } = await sb.from("lista_espera")
         .select("id").eq("cliente_id", cliente.id)
         .eq("procedimento_id", procedimentoId)
         .eq("data_preferida", dataPreferida)
+        .eq("hora_preferida", horaPreferida + ":00")
         .eq("status", "aguardando").maybeSingle();
       if (jaEsta) {
         return json({ ok: true, ja_estava: true, lista_espera_id: jaEsta.id,
-          message: "Você já está na lista de espera deste procedimento para esta data. Avisaremos por e-mail se abrir um horário." });
+          message: "Você já está na lista de espera deste horário. Se ele abrir, avisaremos por e-mail." });
       }
       const { data: novo, error } = await sb.from("lista_espera").insert({
         cliente_id: cliente.id, procedimento_id: procedimentoId,
-        profissional_id: profissionalId, data_preferida: dataPreferida, periodo,
+        profissional_id: profissionalId, data_preferida: dataPreferida,
+        hora_preferida: horaPreferida + ":00", periodo,
       }).select("id").single();
       if (error || !novo) return json({ ok: false, error: "Não foi possível entrar na lista de espera." }, 500);
       await auditar({
         cliente_id: cliente.id, ator_tipo: "cliente", ator: cliente.nome_completo,
         acao: "lista-espera-entrou",
-        detalhes: { procedimento: proc.nome || null, profissional: profissionalNome, data: dataPreferida, periodo },
+        detalhes: { procedimento: proc.nome || null, profissional: profissionalNome, data: dataPreferida, hora: horaPreferida },
       });
       return json({ ok: true, lista_espera_id: novo.id,
-        message: "Você entrou na lista de espera. Se abrir um horário nesta data, avisaremos por e-mail." });
+        message: "Você entrou na lista de espera deste horário. Se ele abrir, avisaremos por e-mail." });
     }
 
     if (action === "waitlist-my") {
       const { data, error } = await sb.from("lista_espera")
-        .select("id, data_preferida, periodo, status, criado_em, avisado_em, procedimentos(nome), profissionais(nome, especialidade)")
+        .select("id, data_preferida, hora_preferida, periodo, status, criado_em, avisado_em, procedimentos(nome), profissionais(nome, especialidade)")
         .eq("cliente_id", cliente.id)
-        .order("data_preferida", { ascending: true });
+        .order("data_preferida", { ascending: true })
+        .order("hora_preferida", { ascending: true, nullsFirst: false });
       if (error) return json({ ok: false, error: "Não foi possível carregar a lista de espera." }, 500);
       const lista = (data || []).map((x: any) => ({
-        id: x.id, data_preferida: x.data_preferida, periodo: x.periodo, status: x.status,
+        id: x.id, data_preferida: x.data_preferida,
+        hora_preferida: x.hora_preferida ? String(x.hora_preferida).slice(0, 5) : null,
+        hora: x.hora_preferida ? String(x.hora_preferida).slice(0, 5) : null,
+        periodo: x.periodo, status: x.status,
         criado_em: x.criado_em, avisado_em: x.avisado_em,
         procedimento: x.procedimentos?.nome || null,
         profissional_nome: x.profissionais?.nome || null,

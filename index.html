@@ -121,6 +121,8 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05
 .time{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:#fff;font-size:14px;min-height:2.75rem}
 .time.sel{background:var(--rose);color:#fff;border-color:var(--rose)}
 .time.off{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.time-wrap{display:inline-flex;align-items:center;gap:6px}
+.wl-btn{border:1px solid var(--rose);color:var(--rose-d);background:var(--rose-soft);border-radius:999px;padding:6px 10px;cursor:pointer;font-size:12px;min-height:2.75rem}
 .codebox{font-size:30px;letter-spacing:.4em;text-align:center;font-weight:bold;color:var(--rose-d);background:var(--nude);border:1px dashed var(--rose);border-radius:12px;padding:12px;margin:12px 0}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px;border-top:1px solid var(--line);background:var(--footer-bg)}
 footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--ink);margin-bottom:4px}
@@ -206,7 +208,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
   <div class="steps"><div class="step on" id="st1">1 · Procedimento</div><div class="step" id="st2">2 · Data e horário</div><div class="step" id="st3">3 · Seus dados</div><div class="step" id="st4">4 · Confirmação</div></div>
   <div id="bk-msg" class="msg"></div>
   <div id="bk-step1" class="panel"><h3>Escolha o procedimento</h3><div id="bk-procs" class="cards"></div></div>
-  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px"><span id="bk-dur-text">Duração: de 90 a 180 min</span>. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><label>Profissional</label><select id="bk-prof" onchange="bkPickProf(this.value)"><option value="">Sem preferência</option></select><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div id="bk-waitlist" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin-bottom:6px">Não achou horário?</h3><p style="color:var(--muted);font-size:14px">Entre na <b>lista de espera</b> da data escolhida: se alguém cancelar, avisamos você por e-mail.</p><div class="row"><div><label>Período preferido</label><select id="bk-wl-periodo"><option value="qualquer">Qualquer período</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></div><div style="display:flex;align-items:flex-end"><button class="btn ghost" onclick="bkWaitlistJoin()">Entrar na lista de espera</button></div></div><div id="bk-wl-msg" class="msg"></div></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
+  <div id="bk-step2" class="panel hidden"><h3>Escolha a data e o horário</h3><p style="color:var(--muted);font-size:13px"><span id="bk-dur-text">Duração: de 90 a 180 min</span>. Seg–Sáb 10h–22h · Dom e feriados 14h–20h · 24 e 31/12 14h–18h · Natal e Ano Novo fechado.</p><label>Profissional</label><select id="bk-prof" onchange="bkPickProf(this.value)"><option value="">Sem preferência</option></select><div id="bk-nearest" style="margin:12px 0"></div><div id="bk-cal-head" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"></div><div id="bk-cal" class="calendar"></div><div id="bk-times" class="times"></div><div id="bk-waitlist" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin-bottom:6px">O horário que você quer está ocupado?</h3><p style="color:var(--muted);font-size:14px">Toque em <b>Lista de espera</b> ao lado do horário ocupado: se aquela pessoa cancelar, avisamos você por e-mail para agendar esse horário.</p><div id="bk-wl-msg" class="msg"></div></div><div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(1)">Voltar</button> <button class="btn" id="bk-to3" disabled onclick="bkStep(3)">Continuar</button></div></div>
   <div id="bk-step3" class="panel hidden"><h3>Seus dados</h3>
     <div class="row"><div><label>Nome completo *</label><input id="c-nome" autocomplete="name"></div><div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00"></div></div>
     <div class="row"><div><label>Data de nascimento *</label><input id="c-nasc" type="date"></div><div><label>Telefone / WhatsApp *</label><input id="c-tel" inputmode="tel" placeholder="(11) 99999-9999"></div></div>
@@ -249,7 +251,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><label>Profissional</label><select id="st-prof-filter"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
     <div class="panel"><h3>Relatórios</h3><div class="row"><div><label>Início</label><input id="rp-inicio" type="date"></div><div><label>Fim</label><input id="rp-fim" type="date"></div></div><div class="row"><div><label>Status</label><select id="rp-status"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="confirmado">Confirmado</option><option value="concluído">Concluído</option><option value="cancelado">Cancelado</option></select></div><div><label>Profissional</label><select id="rp-prof"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffReport()">Gerar relatório</button><button class="btn small ghost" id="rp-export" onclick="staffReportCsv()" disabled>Exportar CSV</button></div><p style="font-size:13px;color:var(--muted);margin-top:8px">Receita estimada: soma do preço atual do procedimento só dos agendamentos confirmados e concluídos. Período máximo de 366 dias.</p><div id="rp-msg" class="msg"></div><div id="rp-result"></div></div>
     <div class="panel"><h3>Auditoria</h3><p style="font-size:13px;color:var(--muted)">Quem mexeu em cada agendamento: criação, remarcação, cancelamento, mudança de status pela equipe, bloqueios e zerar base.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button class="btn small" onclick="staffLoadAudit()">Atualizar</button><button class="btn small ghost hidden" id="st-audit-all" onclick="staffLoadAudit()">Ver todos os registros</button><span id="st-audit-filter" style="font-size:13px;color:var(--muted)"></span></div><div id="st-audit-msg" class="msg"></div><div id="st-audit"></div></div>
-    <div class="panel"><h3>Lista de espera</h3><p style="font-size:13px;color:var(--muted)">Clientes aguardando abrir horário. Ao cancelar um agendamento, quem aguarda naquela data para o mesmo procedimento é avisado por e-mail automaticamente.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><select id="st-wl-status" style="width:auto"><option value="">Todos os status</option><option value="aguardando">Aguardando</option><option value="avisado">Avisado</option><option value="atendido">Atendido</option><option value="cancelado">Cancelado</option></select><button class="btn small" onclick="staffLoadWaitlist()">Atualizar</button></div><div id="st-wl-msg" class="msg"></div><div id="st-waitlist"></div></div>
+    <div class="panel"><h3>Lista de espera</h3><p style="font-size:13px;color:var(--muted)">Clientes aguardando um horário ocupado específico. Ao cancelar um agendamento, quem aguarda aquela data, procedimento e hora exata é avisado por e-mail automaticamente.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><select id="st-wl-status" style="width:auto"><option value="">Todos os status</option><option value="aguardando">Aguardando</option><option value="avisado">Avisado</option><option value="atendido">Atendido</option><option value="cancelado">Cancelado</option></select><button class="btn small" onclick="staffLoadWaitlist()">Atualizar</button></div><div id="st-wl-msg" class="msg"></div><div id="st-waitlist"></div></div>
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
     <div class="panel" id="st-profs-panel"><h3>Profissionais</h3><div id="st-profs"></div><div class="row"><div><label>Nome do profissional</label><input id="np-nome" placeholder="Ex.: Dra. Exemplo"></div><div><label>Especialidade</label><input id="np-esp" placeholder="Ex.: Harmonização facial"></div></div><button class="btn small" onclick="staffAddProfessional()">Adicionar profissional</button><p style="font-size:13px;color:var(--muted);margin-top:8px">Os profissionais ativos aparecem para a cliente escolher no agendamento. Desativar não apaga os agendamentos já marcados.</p></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
@@ -392,20 +394,21 @@ function bkPickProf(id){
   if(bk.date) renderTimes();
 }
 function bkPickProc(id){ bk.proc = PROCEDURES.find(p=>String(p.id)===String(id)); if(!bk.proc) return; go("agendar"); bkStep(2); loadProfessionals(); renderCalendar(); }
-function bkWaitlistJoin(){
+function bkWaitlistJoin(hora){
   hideMsg("bk-wl-msg");
   if(!bk.proc) return showMsg("bk-wl-msg","Escolha o procedimento primeiro.","err");
-  if(!bk.date) return showMsg("bk-wl-msg","Escolha a data preferida no calendário para entrar na lista de espera.","err");
+  if(!bk.date) return showMsg("bk-wl-msg","Escolha a data no calendário para entrar na lista de espera.","err");
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(hora||""))) return showMsg("bk-wl-msg","Toque em Lista de espera ao lado do horário ocupado que você quer.","err");
   if(!clienteToken){
     openModal(`<h3>Entre para usar a lista de espera</h3><p>Para entrar na lista de espera você precisa já ter cadastro e estar logada. Entre em <b>Meus agendamentos</b> com o código enviado para o seu e-mail e depois volte aqui — ou faça um agendamento para concluir seu cadastro.</p><p style="margin-top:14px"><button class="btn" onclick="closeModal();go('meus')">Ir para Meus agendamentos</button> <button class="btn ghost" onclick="closeModal()">Voltar</button></p>`);
     return;
   }
-  bkWaitlistJoinDo();
+  bkWaitlistJoinDo(hora);
 }
-async function bkWaitlistJoinDo(){
+async function bkWaitlistJoinDo(hora){
   try{
-    const r=await callCliente({action:"waitlist-join",token:clienteToken,procedimento_id:bk.proc.id,profissional_id:bk.profissional_id||undefined,data_preferida:isoDate(bk.date),periodo:$("bk-wl-periodo").value});
-    showMsg("bk-wl-msg",r.message||"Você entrou na lista de espera. Se abrir um horário nesta data, avisaremos por e-mail.","ok");
+    const r=await callCliente({action:"waitlist-join",token:clienteToken,procedimento_id:bk.proc.id,profissional_id:bk.profissional_id||undefined,data_preferida:isoDate(bk.date),hora_preferida:hora,periodo:"qualquer"});
+    showMsg("bk-wl-msg",r.message||"Você entrou na lista de espera deste horário. Se ele abrir, avisaremos por e-mail.","ok");
   }catch(e){ showMsg("bk-wl-msg",String(e.message||e),"err"); }
 }
 function bkStep(n){ [1,2,3,4].forEach(i=>{ $("st"+i).classList.toggle("on", i<=n); $("bk-step"+i).classList.toggle("hidden", i!==n); }); if(n===2) renderCalendar(); if(n===3) renderTurnstile("bk","bk-turnstile"); }
@@ -476,23 +479,37 @@ async function renderTimes(){
   const box=$("bk-times"); box.innerHTML="Carregando horários…"; $("bk-to3").disabled=true; bk.time=null;
   const hrs=hoursFor(bk.date); if(!hrs){ box.innerHTML="<p style='color:var(--muted)'>Fechado neste dia (Natal/Ano Novo). Escolha outra data.</p>"; return; }
   const {open,close}=hrs; const dateStr=isoDate(bk.date);
-  let busy=[];
+  let busy=[]; const ocupados=new Set(); // inícios de agendamentos (não bloqueios)
   try{
     const r=await callCliente({action:"busy",data:dateStr,profissional_id:bk.profissional_id||undefined});
-    (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); });
+    (r.busy||[]).forEach(b=>{ const [h1,m1]=b.inicio.split(":").map(Number); const [h2,m2]=b.fim.split(":").map(Number); busy.push([h1*60+m1,h2*60+m2]); if(b.tipo!=="bloqueio") ocupados.add(h1*60+m1); });
   }catch(e){ /* sem servidor: mostra todos os horários */ }
   box.innerHTML="";
-  for(let t=open; t+bkDur()<=close; t+=GAP){
+  // Grade normal + inícios ocupados fora da grade, para todo horário
+  // ocupado dentro do funcionamento aparecer com botão de lista de espera.
+  const slots=new Set();
+  for(let t=open; t+bkDur()<=close; t+=GAP) slots.add(t);
+  ocupados.forEach(t=>{ if(t>=open && t+bkDur()<=close) slots.add(t); });
+  [...slots].sort((a,b)=>a-b).forEach(t=>{
     const end=t+bkDur()+GAP; const nowD=new Date(); const pastToday=isoDate(bk.date)===isoDate(nowD) && t<nowD.getHours()*60+nowD.getMinutes()+90; // mínimo de 1h30 de antecedência
-    const clash=pastToday||busy.some(([s,e])=> t<e && end>s);
+    const busyClash=busy.some(([s,e])=> t<e && end>s);
+    const clash=pastToday||busyClash;
     const el=document.createElement("button"); el.className="time"+(clash?" off":""); el.textContent=minToStr(t); el.disabled=clash;
     el.onclick=()=>{ document.querySelectorAll(".time").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); bk.time=minToStr(t); $("bk-to3").disabled=false; };
-    box.appendChild(el);
-  }
+    // Botão só no horário ocupado de verdade (início de um agendamento),
+    // pois o aviso dispara quando aquele horário exato é cancelado.
+    if(busyClash && !pastToday && ocupados.has(t)){
+      const wrap=document.createElement("span"); wrap.className="time-wrap";
+      const wl=document.createElement("button"); wl.className="wl-btn"; wl.textContent="Lista de espera";
+      wl.title="Entrar na lista de espera das "+minToStr(t);
+      wl.onclick=()=>bkWaitlistJoin(minToStr(t));
+      wrap.appendChild(el); wrap.appendChild(wl); box.appendChild(wrap);
+    } else box.appendChild(el);
+  });
   if(!box.querySelector(".time:not(.off)")){
     const aviso=document.createElement("p");
     aviso.style.cssText="color:var(--muted);width:100%";
-    aviso.textContent="Sem horários livres neste dia para este procedimento. Você pode entrar na lista de espera abaixo — avisamos por e-mail se abrir um horário.";
+    aviso.textContent="Sem horários livres neste dia para este procedimento. Toque em Lista de espera ao lado do horário ocupado que você quer — avisamos por e-mail se ele abrir.";
     box.appendChild(aviso);
   }
 }
@@ -616,7 +633,7 @@ async function myLoadWaitlist(){
     const r=await callCliente({action:"waitlist-my",token:clienteToken});
     const lista=r.lista_espera||[];
     if(!lista.length){ box.innerHTML=""; return; }
-    box.innerHTML=`<h3>Lista de espera</h3><table><tr><th>Procedimento</th><th>Profissional</th><th>Data preferida</th><th>Período</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.procedimento||"")}</td><td>${esc(x.profissional_nome||"Sem preferência")}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(WL_PERIODOS[x.periodo]||x.periodo)}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small danger" onclick="myWaitlistCancel('${x.id}')">Sair da lista</button>`:""}</td></tr>`).join("")}</table>`;
+    box.innerHTML=`<h3>Lista de espera</h3><table><tr><th>Procedimento</th><th>Profissional</th><th>Data e hora</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.procedimento||"")}</td><td>${esc(x.profissional_nome||"Sem preferência")}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}${x.hora_preferida?" às "+esc(String(x.hora_preferida).slice(0,5)):" ("+esc(WL_PERIODOS[x.periodo]||x.periodo)+")"}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small danger" onclick="myWaitlistCancel('${x.id}')">Sair da lista</button>`:""}</td></tr>`).join("")}</table>`;
   }catch(e){ box.innerHTML=""; }
 }
 async function myWaitlistCancel(id){
@@ -817,7 +834,7 @@ async function staffLoadWaitlist(){
   const r=await callPainelStaff("waitlist-list",{status:$("st-wl-status").value||undefined});
   if(!r.ok){ $("st-waitlist").innerHTML=""; return showMsg("st-wl-msg",r.error||"Não foi possível carregar a lista de espera.","err"); }
   const lista=r.lista_espera||[];
-  $("st-waitlist").innerHTML=`<table><tr><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Data preferida</th><th>Período</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.cliente_nome)}<br><small>${esc(x.cliente_telefone)}${x.cliente_email?" · "+esc(x.cliente_email):""}</small></td><td>${esc(x.procedimento)}</td><td>${esc(x.profissional)}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${esc(WL_PERIODOS[x.periodo]||x.periodo)}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${x.status==="aguardando"?`<button class="btn small ghost" onclick="staffWaitlistStatus('${x.id}','avisado')">Marcar avisado</button> `:""}${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small" onclick="staffWaitlistStatus('${x.id}','atendido')">Atendido</button> <button class="btn small danger" onclick="staffWaitlistStatus('${x.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="7">Ninguém na lista de espera.</td></tr>'}</table>`;
+  $("st-waitlist").innerHTML=`<table><tr><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Data e hora</th><th>Status</th><th>Ações</th></tr>${lista.map(x=>`<tr><td>${esc(x.cliente_nome)}<br><small>${esc(x.cliente_telefone)}${x.cliente_email?" · "+esc(x.cliente_email):""}</small></td><td>${esc(x.procedimento)}</td><td>${esc(x.profissional)}</td><td>${new Date(x.data_preferida+"T12:00:00").toLocaleDateString("pt-BR")}${x.hora_preferida?" às "+esc(String(x.hora_preferida).slice(0,5)):" ("+esc(WL_PERIODOS[x.periodo]||x.periodo)+")"}</td><td>${esc(WL_STATUS[x.status]||x.status)}</td><td>${x.status==="aguardando"?`<button class="btn small ghost" onclick="staffWaitlistStatus('${x.id}','avisado')">Marcar avisado</button> `:""}${(x.status==="aguardando"||x.status==="avisado")?`<button class="btn small" onclick="staffWaitlistStatus('${x.id}','atendido')">Atendido</button> <button class="btn small danger" onclick="staffWaitlistStatus('${x.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6">Ninguém na lista de espera.</td></tr>'}</table>`;
 }
 async function staffWaitlistStatus(id,status){
   const r=await callPainelStaff("waitlist-set-status",{id,status});
