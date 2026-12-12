@@ -133,6 +133,46 @@ async function verifyTurnstile(token: unknown): Promise<boolean> {
     return false;
   }
 }
+/* ---------- Avisos por e-mail (Resend) ----------
+   Falha de e-mail nunca desfaz a operação: só registra no log. */
+const EMAIL_FROM = "Facial Doctor <agendamento@facedoctoribirapuera.com.br>";
+const ENDERECO = "Av. Exemplo, 1000 — Sala 101, Centro, São Paulo/SP";
+function escHtml(s: unknown): string {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+}
+function fmtDataHora(data: string, hora: string): string {
+  const d = new Date(`${data}T12:00:00-03:00`);
+  const dia = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  return `${dia.charAt(0).toUpperCase() + dia.slice(1)}, às ${String(hora).slice(0, 5)}`;
+}
+async function enviarEmail(to: string, subject: string, html: string): Promise<boolean> {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key || !to) { console.warn("Aviso por e-mail não enviado: RESEND_API_KEY ou destinatário ausente."); return false; }
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html }),
+    });
+    if (!res.ok) { console.error("Resend falhou no aviso:", res.status, await res.text().catch(() => "")); return false; }
+    return true;
+  } catch (e) {
+    console.error("Falha ao enviar aviso por e-mail:", (e as Error).message);
+    return false;
+  }
+}
+function htmlAviso(titulo: string, intro: string, nome: string, procedimento: string, data: string, hora: string, extra = ""): string {
+  const primeiroNome = escHtml(String(nome || "").trim().split(/\s+/)[0] || "");
+  return `<div style="font-family:Arial,sans-serif;color:#3d2c2c;max-width:520px;margin:0 auto">` +
+    `<h2 style="color:#9d5c6e">${escHtml(titulo)}</h2>` +
+    `<p>Olá${primeiroNome ? ", " + primeiroNome : ""}! ${intro}</p>` +
+    `<p style="background:#f9e8e4;border-radius:12px;padding:14px 16px">` +
+    `<b>Procedimento:</b> ${escHtml(procedimento)}<br>` +
+    `<b>Data e hora:</b> ${escHtml(fmtDataHora(data, hora))}<br>` +
+    `<b>Endereço:</b> ${escHtml(ENDERECO)}</p>` +
+    extra +
+    `<p>Equipe Facial Doctor</p></div>`;
+}
 const TS_ERROR = "Verificação de segurança não concluída. Aguarde um instante e tente de novo.";
 
 Deno.serve(async (req: Request) => {
@@ -193,7 +233,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: proc } = await sb
         .from("procedimentos")
-        .select("id")
+        .select("id, nome")
         .eq("id", procedimentoId)
         .eq("ativo", true)
         .maybeSingle();
@@ -208,6 +248,8 @@ Deno.serve(async (req: Request) => {
       }
       const existente = porCpf || porEmail;
       let clienteId: string;
+      let clienteEmail = email;
+      let clienteNome = nome;
       if (existente) {
         // Cliente já cadastrado só agenda com sessão válida (código no e-mail).
         const dono = await clienteDaSessao(body.token);
@@ -215,6 +257,8 @@ Deno.serve(async (req: Request) => {
           return json({ ok: false, error: "Você já tem cadastro. Valide com o código enviado para o seu e-mail para confirmar o agendamento.", precisa_codigo: true }, 401);
         }
         clienteId = existente.id;
+        clienteEmail = dono.email || email;
+        clienteNome = dono.nome_completo || nome;
       } else {
         const { data: novo, error } = await sb
           .from("clientes")
@@ -230,6 +274,10 @@ Deno.serve(async (req: Request) => {
         .select("id")
         .single();
       if (e2 || !ag) return json({ ok: false, error: "Não foi possível concluir o agendamento." }, 500);
+      await enviarEmail(clienteEmail, "Facial Doctor - agendamento recebido",
+        htmlAviso("Agendamento recebido", "Recebemos o seu agendamento e ele está aguardando a confirmação da clínica.",
+          clienteNome, proc.nome || "Procedimento", data, hora,
+          "<p>Chegue <b>10 minutos antes</b> do horário. Se precisar remarcar ou cancelar, faça isso em <b>Meus agendamentos</b> no site, até 24 horas antes.</p>"));
       return json({ ok: true, agendamento_id: ag.id });
     }
 
@@ -251,7 +299,7 @@ Deno.serve(async (req: Request) => {
     if (action === "cancel" || action === "reschedule") {
       const { data: ag } = await sb
         .from("agendamentos")
-        .select("*")
+        .select("*, procedimentos(nome)")
         .eq("id", String(body.agendamento_id || ""))
         .eq("cliente_id", cliente.id)
         .maybeSingle();
@@ -262,6 +310,10 @@ Deno.serve(async (req: Request) => {
       if (action === "cancel") {
         const { error } = await sb.from("agendamentos").update({ status: "cancelado" }).eq("id", ag.id);
         if (error) return json({ ok: false, error: "Não foi possível cancelar." }, 500);
+        await enviarEmail(cliente.email, "Facial Doctor - agendamento cancelado",
+          htmlAviso("Agendamento cancelado", "O seu agendamento abaixo foi cancelado, como você pediu.",
+            cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", ag.data, ag.hora,
+            "<p>Quando quiser, agende um novo horário pelo site. Será um prazer te atender.</p>"));
         return json({ ok: true });
       }
       const data = String(body.data || "");
@@ -277,9 +329,13 @@ Deno.serve(async (req: Request) => {
       }
       const { error } = await sb
         .from("agendamentos")
-        .update({ data, hora: hora + ":00", status: "pendente" })
+        .update({ data, hora: hora + ":00", status: "pendente", lembrete_enviado_em: null })
         .eq("id", ag.id);
       if (error) return json({ ok: false, error: "Não foi possível remarcar." }, 500);
+      await enviarEmail(cliente.email, "Facial Doctor - agendamento remarcado",
+        htmlAviso("Agendamento remarcado", "O seu agendamento foi remarcado para o novo horário abaixo e aguarda a confirmação da clínica.",
+          cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", data, hora,
+          "<p>Chegue <b>10 minutos antes</b> do horário. Se precisar remarcar ou cancelar, faça isso em <b>Meus agendamentos</b> no site, até 24 horas antes.</p>"));
       return json({ ok: true });
     }
 
