@@ -184,6 +184,31 @@ function htmlAviso(titulo: string, intro: string, nome: string, procedimento: st
 }
 const TS_ERROR = "Verificação de segurança não concluída. Aguarde um instante e tente de novo.";
 
+/* ---------- Auditoria: quem mexeu em cada agendamento ----------
+   Falha ao auditar nunca desfaz a ação principal: só registra no log. */
+async function auditar(ev: {
+  agendamento_id?: string | null;
+  cliente_id?: string | null;
+  ator_tipo: "cliente" | "equipe" | "sistema";
+  ator?: string | null;
+  acao: string;
+  detalhes?: Record<string, unknown> | null;
+}): Promise<void> {
+  try {
+    const { error } = await sb.from("auditoria").insert({
+      agendamento_id: ev.agendamento_id || null,
+      cliente_id: ev.cliente_id || null,
+      ator_tipo: ev.ator_tipo,
+      ator: ev.ator || null,
+      acao: ev.acao,
+      detalhes: ev.detalhes || null,
+    });
+    if (error) console.error("Falha ao registrar auditoria:", ev.acao, error.message);
+  } catch (e) {
+    console.error("Falha ao registrar auditoria:", ev.acao, (e as Error).message);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "Método não permitido." }, 405);
@@ -310,6 +335,14 @@ Deno.serve(async (req: Request) => {
         .select("id")
         .single();
       if (e2 || !ag) return json({ ok: false, error: "Não foi possível concluir o agendamento." }, 500);
+      await auditar({
+        agendamento_id: ag.id, cliente_id: clienteId, ator_tipo: "cliente", ator: clienteNome,
+        acao: "agendamento-criado",
+        detalhes: {
+          procedimento: proc.nome || null, data, hora, status: "pendente",
+          profissional: profissionalNome, cliente_novo: !existente,
+        },
+      });
       await enviarEmail(clienteEmail, "Facial Doctor - agendamento recebido",
         htmlAviso("Agendamento recebido", "Recebemos o seu agendamento e ele está aguardando a confirmação da clínica.",
           clienteNome, proc.nome || "Procedimento", data, hora,
@@ -326,6 +359,17 @@ Deno.serve(async (req: Request) => {
 
     if (action === "delete-account") {
       // LGPD: a própria cliente, com sessão válida, apaga cadastro e agendamentos.
+      // Auditoria ANTES de apagar (a tabela não tem FK, então o registro fica).
+      // Sem nome/CPF/e-mail no registro, para não reter dado pessoal apagado.
+      const { count: qtdAg } = await sb
+        .from("agendamentos")
+        .select("id", { count: "exact", head: true })
+        .eq("cliente_id", cliente.id);
+      await auditar({
+        cliente_id: cliente.id, ator_tipo: "cliente", ator: "cliente (excluiu a conta)",
+        acao: "conta-excluida",
+        detalhes: { agendamentos_apagados: qtdAg ?? null },
+      });
       const { error: eAg } = await sb.from("agendamentos").delete().eq("cliente_id", cliente.id);
       if (eAg) return json({ ok: false, error: "Não foi possível excluir seus dados agora. Tente de novo ou fale com a clínica." }, 500);
       const { error: eSes } = await sb.from("sessoes_cliente").delete().eq("cliente_id", cliente.id);
@@ -370,6 +414,15 @@ Deno.serve(async (req: Request) => {
       if (action === "cancel") {
         const { error } = await sb.from("agendamentos").update({ status: "cancelado" }).eq("id", ag.id);
         if (error) return json({ ok: false, error: "Não foi possível cancelar." }, 500);
+        await auditar({
+          agendamento_id: ag.id, cliente_id: cliente.id, ator_tipo: "cliente", ator: cliente.nome_completo,
+          acao: "agendamento-cancelado",
+          detalhes: {
+            procedimento: ag.procedimentos?.nome || null,
+            data: ag.data, hora: String(ag.hora).slice(0, 5),
+            de: ag.status, para: "cancelado",
+          },
+        });
         await enviarEmail(cliente.email, "Facial Doctor - agendamento cancelado",
           htmlAviso("Agendamento cancelado", "O seu agendamento abaixo foi cancelado, como você pediu.",
             cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", ag.data, ag.hora,
@@ -392,6 +445,15 @@ Deno.serve(async (req: Request) => {
         .update({ data, hora: hora + ":00", status: "pendente", lembrete_enviado_em: null })
         .eq("id", ag.id);
       if (error) return json({ ok: false, error: "Não foi possível remarcar." }, 500);
+      await auditar({
+        agendamento_id: ag.id, cliente_id: cliente.id, ator_tipo: "cliente", ator: cliente.nome_completo,
+        acao: "agendamento-remarcado",
+        detalhes: {
+          procedimento: ag.procedimentos?.nome || null,
+          de: { data: ag.data, hora: String(ag.hora).slice(0, 5), status: ag.status },
+          para: { data, hora, status: "pendente" },
+        },
+      });
       await enviarEmail(cliente.email, "Facial Doctor - agendamento remarcado",
         htmlAviso("Agendamento remarcado", "O seu agendamento foi remarcado para o novo horário abaixo e aguarda a confirmação da clínica.",
           cliente.nome_completo, ag.procedimentos?.nome || "Procedimento", data, hora,

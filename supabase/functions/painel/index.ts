@@ -128,6 +128,31 @@ function htmlAviso(titulo: string, intro: string, nome: string, procedimento: st
 }
 const TS_ERROR = "Verificação de segurança não concluída. Aguarde um instante e tente de novo.";
 
+/* ---------- Auditoria: quem mexeu em cada agendamento ----------
+   Falha ao auditar nunca desfaz a ação principal: só registra no log. */
+async function auditar(ev: {
+  agendamento_id?: string | null;
+  cliente_id?: string | null;
+  ator_tipo: "cliente" | "equipe" | "sistema";
+  ator?: string | null;
+  acao: string;
+  detalhes?: Record<string, unknown> | null;
+}): Promise<void> {
+  try {
+    const { error } = await sb.from("auditoria").insert({
+      agendamento_id: ev.agendamento_id || null,
+      cliente_id: ev.cliente_id || null,
+      ator_tipo: ev.ator_tipo,
+      ator: ev.ator || null,
+      acao: ev.acao,
+      detalhes: ev.detalhes || null,
+    });
+    if (error) console.error("Falha ao registrar auditoria:", ev.acao, error.message);
+  } catch (e) {
+    console.error("Falha ao registrar auditoria:", ev.acao, (e as Error).message);
+  }
+}
+
 /* ---------- Recuperação de senha da equipe ----------
    Código de 6 dígitos enviado para o e-mail cadastrado do funcionário.
    No banco fica só o hash SHA-256; validade 15 min, máx. 5 tentativas. */
@@ -275,6 +300,18 @@ Deno.serve(async (req) => {
       if (!ag) return json({ ok: false, error: "Agendamento não encontrado." }, 404);
       const { error } = await sb.from("agendamentos").update({ status }).eq("id", ag.id);
       if (error) return json({ ok: false, error: "Não foi possível atualizar o agendamento." }, 500);
+      if (ag.status !== status) {
+        await auditar({
+          agendamento_id: ag.id, cliente_id: ag.cliente_id || null,
+          ator_tipo: "equipe", ator: staff.usuario, acao: "status-alterado",
+          detalhes: {
+            procedimento: ag.procedimentos?.nome || null,
+            cliente: ag.clientes?.nome_completo || null,
+            data: ag.data, hora: String(ag.hora).slice(0, 5),
+            de: ag.status, para: status,
+          },
+        });
+      }
       if ((status === "confirmado" || status === "cancelado") && ag.status !== status && ag.clientes?.email) {
         const confirmado = status === "confirmado";
         await enviarEmail(ag.clientes.email,
@@ -313,14 +350,42 @@ Deno.serve(async (req) => {
       return json({ ok: true, bloqueios: data || [] });
     }
     if (action === "block-add") {
-      const { error } = await sb.from("bloqueios").insert({
+      const bloqueio = {
         data: String(body.data || ""),
         hora_inicio: String(body.hora_inicio || ""),
         hora_fim: String(body.hora_fim || ""),
         motivo: body.motivo ? String(body.motivo).slice(0, 200) : null,
-      });
+      };
+      const { data: novo, error } = await sb.from("bloqueios").insert(bloqueio).select("id").single();
       if (error) return json({ ok: false, error: "Não foi possível adicionar o bloqueio." }, 500);
+      await auditar({
+        ator_tipo: "equipe", ator: staff.usuario, acao: "bloqueio-adicionado",
+        detalhes: {
+          bloqueio_id: novo?.id || null, data: bloqueio.data,
+          hora_inicio: bloqueio.hora_inicio.slice(0, 5), hora_fim: bloqueio.hora_fim.slice(0, 5),
+          motivo: bloqueio.motivo,
+        },
+      });
       return json({ ok: true });
+    }
+    if (action === "audit-list") {
+      // Qualquer funcionário autenticado vê o histórico (quem mexeu no quê).
+      const limiteBruto = Number(body.limite);
+      const limite = Number.isFinite(limiteBruto) ? Math.min(200, Math.max(1, Math.floor(limiteBruto))) : 50;
+      let q = sb.from("auditoria")
+        .select("id, agendamento_id, cliente_id, ator_tipo, ator, acao, detalhes, criado_em")
+        .order("criado_em", { ascending: false })
+        .limit(limite);
+      const agendamentoId = String(body.agendamento_id || "");
+      if (agendamentoId) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agendamentoId)) {
+          return json({ ok: false, error: "Agendamento inválido." }, 400);
+        }
+        q = q.eq("agendamento_id", agendamentoId);
+      }
+      const { data, error } = await q;
+      if (error) return json({ ok: false, error: "Não foi possível carregar a auditoria." }, 500);
+      return json({ ok: true, registros: data || [] });
     }
     if (action === "procs-edit") {
       const field = String(body.field || "");
@@ -334,11 +399,19 @@ Deno.serve(async (req) => {
     }
     if (action === "wipe") {
       // Zerar base no servidor: a senha do ADMIN ja foi conferida acima.
+      // Contagens antes, para o registro de auditoria dizer o que foi apagado.
+      const { count: qtdAg } = await sb.from("agendamentos").select("id", { count: "exact", head: true });
+      const { count: qtdCli } = await sb.from("clientes").select("id", { count: "exact", head: true });
       const e1 = await sb.from("agendamentos").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       if (e1.error) return json({ ok: false, error: "Não foi possível zerar: " + e1.error.message }, 500);
       await sb.from("sessoes_cliente").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       const e2 = await sb.from("clientes").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       if (e2.error) return json({ ok: false, error: "Não foi possível zerar: " + e2.error.message }, 500);
+      // A auditoria NÃO é zerada: é o registro de quem zerou a base.
+      await auditar({
+        ator_tipo: "equipe", ator: staff.usuario, acao: "base-zerada",
+        detalhes: { agendamentos_apagados: qtdAg ?? null, clientes_apagados: qtdCli ?? null },
+      });
       return json({ ok: true });
     }
     if (action === "report") {

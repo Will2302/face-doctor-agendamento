@@ -248,6 +248,7 @@ footer .foot-brand{font-family:var(--font-display);font-size:18px;color:var(--in
     <div class="panel"><h3 id="st-who"></h3><div id="st-warn"></div><button class="btn ghost small" onclick="staffLogout()">Sair</button></div>
     <div class="panel"><h3>Agenda</h3><label>Data</label><input id="st-date" type="date"><label>Profissional</label><select id="st-prof-filter"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffLoadAgenda()">Ver agenda</button><button class="btn small ghost" onclick="staffWeek()">Ver semana</button></div><div id="st-agenda"></div></div>
     <div class="panel"><h3>Relatórios</h3><div class="row"><div><label>Início</label><input id="rp-inicio" type="date"></div><div><label>Fim</label><input id="rp-fim" type="date"></div></div><div class="row"><div><label>Status</label><select id="rp-status"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="confirmado">Confirmado</option><option value="concluído">Concluído</option><option value="cancelado">Cancelado</option></select></div><div><label>Profissional</label><select id="rp-prof"><option value="">Todos os profissionais</option><option value="sem">Sem profissional</option></select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" onclick="staffReport()">Gerar relatório</button><button class="btn small ghost" id="rp-export" onclick="staffReportCsv()" disabled>Exportar CSV</button></div><p style="font-size:13px;color:var(--muted);margin-top:8px">Receita estimada: soma do preço atual do procedimento só dos agendamentos confirmados e concluídos. Período máximo de 366 dias.</p><div id="rp-msg" class="msg"></div><div id="rp-result"></div></div>
+    <div class="panel"><h3>Auditoria</h3><p style="font-size:13px;color:var(--muted)">Quem mexeu em cada agendamento: criação, remarcação, cancelamento, mudança de status pela equipe, bloqueios e zerar base.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button class="btn small" onclick="staffLoadAudit()">Atualizar</button><button class="btn small ghost hidden" id="st-audit-all" onclick="staffLoadAudit()">Ver todos os registros</button><span id="st-audit-filter" style="font-size:13px;color:var(--muted)"></span></div><div id="st-audit-msg" class="msg"></div><div id="st-audit"></div></div>
     <div class="panel"><h3>Clientes</h3><input id="st-search" placeholder="Buscar por nome, CPF, telefone ou e-mail"><button class="btn small" onclick="staffSearchClients()">Buscar</button><div id="st-clients"></div><div id="st-client-detail"></div></div>
     <div class="panel" id="st-profs-panel"><h3>Profissionais</h3><div id="st-profs"></div><div class="row"><div><label>Nome do profissional</label><input id="np-nome" placeholder="Ex.: Dra. Exemplo"></div><div><label>Especialidade</label><input id="np-esp" placeholder="Ex.: Harmonização facial"></div></div><button class="btn small" onclick="staffAddProfessional()">Adicionar profissional</button><p style="font-size:13px;color:var(--muted);margin-top:8px">Os profissionais ativos aparecem para a cliente escolher no agendamento. Desativar não apaga os agendamentos já marcados.</p></div>
     <div class="panel"><h3>Procedimentos</h3><div id="st-procs"></div></div>
@@ -688,7 +689,7 @@ function staffEnter(){
     : '<p style="font-size:14px;color:var(--muted)">Somente o super usuário ADMIN pode zerar a base.</p>';
   const d=new Date(); $("st-date").value=isoDate(d);
   $("rp-inicio").value=isoDate(new Date(d.getFullYear(),d.getMonth(),1)); $("rp-fim").value=isoDate(new Date(d.getFullYear(),d.getMonth()+1,0));
-  staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers();
+  staffLoadProfessionals().then(()=>staffLoadAgenda()); staffLoadProcs(); staffLoadBlocks(); staffLoadUsers(); staffLoadAudit();
 }
 async function staffChangePassword(){
   const nu=$("st-new-user").value.trim(), p1=$("st-new-pass").value, p2=$("st-new-pass2").value;
@@ -700,7 +701,7 @@ async function staffChangePassword(){
 }
 function staffLogout(){
   staff=null; staffPass=null; ["st-user","st-pass"].forEach(i=>$(i).value="");
-  lastReport=null; $("rp-result").innerHTML=""; $("rp-export").disabled=true; hideMsg("rp-msg");
+  lastReport=null; $("rp-result").innerHTML=""; $("rp-export").disabled=true; hideMsg("rp-msg"); auditFilterId=null; $("st-audit").innerHTML=""; $("st-audit-filter").textContent=""; $("st-audit-all").classList.add("hidden"); hideMsg("st-audit-msg");
   $("st-area").classList.add("hidden"); $("st-change").classList.add("hidden"); $("st-forgot").classList.add("hidden"); $("st-login").classList.remove("hidden"); hideMsg("st-msg"); tsReset("staff");
 }
 async function staffLoadAgenda(){
@@ -708,15 +709,15 @@ async function staffLoadAgenda(){
   const r=await callPainelStaff("agenda",{data:d,profissional_id:$("st-prof-filter").value||undefined});
   if(!r.ok){ $("st-agenda").innerHTML="<p>Não foi possível carregar a agenda.</p>"; return; }
   const data=r.agendamentos||[];
-  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""}</td></tr>`).join("")||'<tr><td colspan="6">Sem agendamentos neste dia.</td></tr>'}</table>`;
+  $("st-agenda").innerHTML=`<table><tr><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")} <br><small>${esc(a.clientes?.telefone||"")}</small></td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td>${a.status==="pendente"?`<button class="btn small" onclick="staffSetStatus('${a.id}','confirmado')">Confirmar</button> `:""}${a.status!=="concluído"&&a.status!=="cancelado"?`<button class="btn small ghost" onclick="staffSetStatus('${a.id}','concluído')">Concluir</button> <button class="btn small danger" onclick="staffSetStatus('${a.id}','cancelado')">Cancelar</button>`:""} <button class="btn small ghost" onclick="staffAuditFor('${a.id}')">Histórico</button></td></tr>`).join("")||'<tr><td colspan="6">Sem agendamentos neste dia.</td></tr>'}</table>`;
 }
-async function staffSetStatus(id,status){ const r=await callPainelStaff("set-status",{id,status}); if(!r.ok) alert(r.error||"Não foi possível atualizar."); staffLoadAgenda(); }
+async function staffSetStatus(id,status){ const r=await callPainelStaff("set-status",{id,status}); if(!r.ok) alert(r.error||"Não foi possível atualizar."); staffLoadAgenda(); staffLoadAudit(auditFilterId||undefined); }
 async function staffWeek(){
   const inicio=$("st-date").value; if(!inicio||!staff) return;
   const start=new Date(inicio+"T12:00:00"); const end=new Date(start); end.setDate(end.getDate()+6);
   const r=await callPainelStaff("week",{inicio,profissional_id:$("st-prof-filter").value||undefined});
   const data=r.ok?(r.agendamentos||[]):[];
-  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th></tr>${data.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="6">Sem agendamentos na semana.</td></tr>'}</table>`;
+  $("st-agenda").innerHTML=`<h3>Semana ${fmtDate(start)} — ${fmtDate(end)}</h3><table><tr><th>Data</th><th>Hora</th><th>Cliente</th><th>Procedimento</th><th>Profissional</th><th>Status</th><th>Ações</th></tr>${data.map(a=>`<tr><td>${new Date(a.data+"T12:00:00").toLocaleDateString("pt-BR")}</td><td>${String(a.hora).slice(0,5)}</td><td>${esc(a.clientes?.nome_completo||"")}</td><td>${esc(a.procedimentos?.nome||"")}</td><td>${esc(a.profissionais?.nome||"Sem preferência")}</td><td><span class="tag st-${a.status}">${esc(a.status)}</span></td><td><button class="btn small ghost" onclick="staffAuditFor('${a.id}')">Histórico</button></td></tr>`).join("")||'<tr><td colspan="7">Sem agendamentos na semana.</td></tr>'}</table>`;
 }
 async function staffSearchClients(){
   const q=$("st-search").value.trim().toLowerCase(); if(!q||!staff) return;
@@ -787,7 +788,41 @@ async function staffAddBlock(){
   if(!d||!ini||!fim) return alert("Preencha data, início e fim.");
   const r=await callPainelStaff("block-add",{data:d,hora_inicio:ini+":00",hora_fim:fim+":00",motivo:mot||null});
   if(!r.ok) return alert(r.error||"Não foi possível adicionar o bloqueio.");
-  staffLoadBlocks();
+  staffLoadBlocks(); staffLoadAudit(auditFilterId||undefined);
+}
+/* ---- Auditoria: quem mexeu em cada agendamento ---- */
+let auditFilterId=null;
+const AUDIT_ACOES={"agendamento-criado":"Agendamento criado","agendamento-cancelado":"Agendamento cancelado","agendamento-remarcado":"Agendamento remarcado","status-alterado":"Status alterado","bloqueio-adicionado":"Bloqueio adicionado","base-zerada":"Base zerada","conta-excluida":"Conta excluída pela cliente"};
+const AUDIT_ATORES={cliente:"cliente",equipe:"equipe",sistema:"sistema"};
+function auditDetalhes(d){
+  if(!d||typeof d!=="object") return "";
+  const fmtData=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?new Date(v+"T12:00:00").toLocaleDateString("pt-BR"):String(v);
+  const valor=v=>{
+    if(v===null||v===undefined||v==="") return null;
+    if(typeof v==="boolean") return v?"sim":"não";
+    if(typeof v==="object") return Object.entries(v).map(([k,x])=>k+": "+(k==="data"?fmtData(x):valor(x))).filter(Boolean).join(", ");
+    return String(v);
+  };
+  const rotulos={procedimento:"Procedimento",cliente:"Cliente",profissional:"Profissional",data:"Data",hora:"Hora",status:"Status",de:"De",para:"Para",motivo:"Motivo",hora_inicio:"Início",hora_fim:"Fim",cliente_novo:"Cliente novo",agendamentos_apagados:"Agendamentos apagados",clientes_apagados:"Clientes apagados"};
+  return Object.entries(d).filter(([k])=>k!=="bloqueio_id").map(([k,v])=>{
+    const txt=valor(k==="data"?fmtData(v):v);
+    return txt===null?"":(rotulos[k]||k)+": "+txt;
+  }).filter(Boolean).join(" · ");
+}
+async function staffLoadAudit(agendamentoId){
+  if(!staff) return;
+  auditFilterId=agendamentoId||null;
+  hideMsg("st-audit-msg");
+  $("st-audit-filter").textContent=auditFilterId?"Mostrando só o histórico do agendamento escolhido.":"";
+  $("st-audit-all").classList.toggle("hidden",!auditFilterId);
+  const r=await callPainelStaff("audit-list",{agendamento_id:auditFilterId||undefined,limite:50});
+  if(!r.ok){ $("st-audit").innerHTML=""; return showMsg("st-audit-msg",r.error||"Não foi possível carregar a auditoria.","err"); }
+  const regs=r.registros||[];
+  $("st-audit").innerHTML=`<table><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhes</th></tr>${regs.map(x=>`<tr><td>${new Date(x.criado_em).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(x.ator||"—")}<br><small>${esc(AUDIT_ATORES[x.ator_tipo]||x.ator_tipo||"")}</small></td><td>${esc(AUDIT_ACOES[x.acao]||x.acao)}</td><td>${esc(auditDetalhes(x.detalhes))}</td></tr>`).join("")||'<tr><td colspan="4">Nenhum registro ainda.</td></tr>'}</table>`;
+}
+function staffAuditFor(id){
+  staffLoadAudit(id);
+  $("st-audit").scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* ---- Relatórios com exportação CSV ---- */
 let lastReport=null;
