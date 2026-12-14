@@ -251,7 +251,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="c-lgpd" style="width:auto;margin-top:4px"> Autorizo o uso dos meus dados para o agendamento e contato da clínica (LGPD). <a href="#" onclick="go('privacidade');return false" style="color:var(--rose-d)">Política de privacidade</a></label>
     <div id="bk-login-box" class="hidden"><div class="badge-warn">Você já tem cadastro! Para confirmar o agendamento, valide com o código de 6 dígitos enviado para o seu e-mail.<br><button class="btn small" style="margin-top:8px" onclick="bkRequestCode()">Enviar código por e-mail</button></div>
     <div id="bk-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas.</p><label>Digite o código *</label><input id="bk-code-in" inputmode="numeric" maxlength="6"></div></div>
-    <div id="bk-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:16px"></div>
+    <div id="bk-turnstile" style="margin-top:16px"></div>
     <div style="margin-top:16px"><button class="btn ghost" onclick="bkStep(2)">Voltar</button> <button class="btn" onclick="bkConfirm()">Confirmar agendamento</button></div></div>
   <div id="bk-step4" class="panel hidden"><h3>Agendamento recebido! 🎉</h3><div id="bk-summary"></div><p style="margin-top:12px">Você receberá a confirmação no WhatsApp. Para remarcar ou cancelar, use <b>Meus agendamentos</b>.</p><button class="btn" id="bk-wa" target="_blank">Confirmar no WhatsApp</button> <button class="btn ghost" onclick="bkReset()">Fazer outro agendamento</button></div>
 </section>
@@ -262,7 +262,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     <label>E-mail ou CPF *</label><input id="my-id" placeholder="e-mail ou CPF">
     <div id="my-code-area" class="hidden"><p style="font-size:13px;color:var(--muted)">Enviamos um código de 6 dígitos para o seu e-mail. Válido por 10 minutos, no máximo 3 tentativas. <span id="my-countdown"></span></p><label>Digite o código *</label><input id="my-code-in" inputmode="numeric" maxlength="6"><p><button class="btn ghost small" onclick="myRequestCode(true)">Reenviar código</button></p></div>
     <div id="my-msg" class="msg"></div>
-    <div id="my-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div>
+    <div id="my-turnstile" style="margin-top:12px"></div>
     <div style="margin-top:12px"><button class="btn" id="my-btn-code" onclick="myRequestCode()">Enviar código</button> <button class="btn hidden" id="my-btn-enter" onclick="myValidateCode()">Entrar</button></div></div>
   <div id="my-area" class="panel hidden"><h3 id="my-greet">Olá!</h3><div id="my-list"></div><div id="my-waitlist"></div><div id="my-history"></div>
     <h3>Meus dados</h3><div id="my-profile-msg" class="msg"></div>
@@ -274,9 +274,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <!-- ============ FUNCIONÁRIOS ============ -->
 <section id="view-funcionarios" class="view">
   <h2 style="color:var(--rose-d)">Área de funcionários</h2>
-  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div id="st-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;margin-top:10px"><a href="#" onclick="staffForgotOpen();return false" style="color:var(--rose-d)">Esqueci minha senha</a></p><p style="font-size:13px;color:var(--muted);margin-top:6px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
+  <div id="st-login" class="panel"><h3>Login</h3><label>Usuário *</label><input id="st-user" autocomplete="username"><label>Senha *</label><input id="st-pass" type="password" autocomplete="current-password"><div id="st-msg" class="msg"></div><div id="st-turnstile" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffLogin()">Entrar</button></div><p style="font-size:13px;margin-top:10px"><a href="#" onclick="staffForgotOpen();return false" style="color:var(--rose-d)">Esqueci minha senha</a></p><p style="font-size:13px;color:var(--muted);margin-top:6px">Funcionários com senha inicial devem trocá-la no primeiro acesso.</p></div>
   <div id="st-forgot" class="panel hidden"><h3>Recuperar senha</h3>
-    <div id="st-forgot-step1"><p style="color:var(--muted);font-size:14px">Digite seu usuário. Se houver um e-mail cadastrado para ele, enviaremos um código de 6 dígitos para redefinir a senha.</p><label>Usuário *</label><input id="st-forgot-user" autocomplete="username"><div id="st-forgot-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGrelyXR8PK6drt4" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffForgotSend()">Enviar código</button></div></div>
+    <div id="st-forgot-step1"><p style="color:var(--muted);font-size:14px">Digite seu usuário. Se houver um e-mail cadastrado para ele, enviaremos um código de 6 dígitos para redefinir a senha.</p><label>Usuário *</label><input id="st-forgot-user" autocomplete="username"><div id="st-forgot-turnstile" style="margin-top:12px"></div><div style="margin-top:12px"><button class="btn" onclick="staffForgotSend()">Enviar código</button></div></div>
     <div id="st-forgot-step2" class="hidden"><label>Código recebido por e-mail *</label><input id="st-forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos"><label>Nova senha *</label><input id="st-forgot-pass" type="password" autocomplete="new-password"><label>Confirmar nova senha *</label><input id="st-forgot-pass2" type="password" autocomplete="new-password"><p style="font-size:13px;color:var(--muted);margin-top:6px">A nova senha precisa ter ao menos 6 caracteres. O código vale por 15 minutos.</p><div style="margin-top:12px"><button class="btn" onclick="staffForgotReset()">Redefinir senha</button></div></div>
     <div id="st-forgot-msg" class="msg"></div>
     <p style="font-size:13px;margin-top:10px"><a href="#" onclick="staffForgotBack();return false" style="color:var(--rose-d)">Voltar ao login</a></p></div>
@@ -331,15 +331,22 @@ const EDGE_URL = SUPABASE_URL + "/functions/v1/enviar-codigo";
 
 /* ===== CAPTCHA Cloudflare Turnstile ===== */
 const TURNSTILE_SITEKEY = "0x4AAAAAAGrelyXR8PK6drt4";
-const tsWidgets = {}, tsTokens = {};
+const tsWidgets = {}, tsTokens = {}, tsRetries = {};
+const TS_MSG = {bk:"bk-msg", my:"my-msg", staff:"st-msg", "staff-forgot":"st-forgot-msg"};
 function renderTurnstile(key, elId){
   if(tsWidgets[key] !== undefined) return;
   if(!window.turnstile){ setTimeout(()=>renderTurnstile(key, elId), 400); return; }
   const el = $(elId); if(!el) return;
   tsWidgets[key] = window.turnstile.render(el, {sitekey:TURNSTILE_SITEKEY, theme:"light", language:"pt-BR",
-    callback:t=>{ tsTokens[key]=t; },
+    "refresh-expired":"auto", retry:"auto", "retry-interval":2000,
+    callback:t=>{ tsTokens[key]=t; tsRetries[key]=0; },
     "expired-callback":()=>{ tsTokens[key]=""; },
-    "error-callback":()=>{ tsTokens[key]=""; }});
+    "error-callback":()=>{ tsTokens[key]="";
+      tsRetries[key]=(tsRetries[key]||0)+1;
+      if(tsRetries[key]<=2){ const m=TS_MSG[key]; if(m&&$(m)) showMsg(m,"Verificação de segurança falhou, tentando de novo…","info");
+        setTimeout(()=>tsReset(key), 800); }
+      else { const m=TS_MSG[key]; if(m&&$(m)) showMsg(m,"Verificação de segurança não concluiu. Recarregue a página e tente de novo.","err"); }
+    }});
 }
 function tsToken(key){ return tsTokens[key] || ""; }
 function tsReset(key){ tsTokens[key]=""; if(window.turnstile && tsWidgets[key] !== undefined){ try{ window.turnstile.reset(tsWidgets[key]); }catch(e){} } }
@@ -704,7 +711,10 @@ async function myDeleteAccountDo(){
 }
 function myLogout(){
   clearInterval(my.timer); my={cliente:null,email:null,id:null,codeExp:0,timer:null}; clienteToken=null;
-  ["my-id","my-code-in","pf-nome","pf-tel","pf-nasc","pf-email"].forEach(i=>$(i).value="");
+  ["my-id","my-code-in","pf-nome","pf-tel","pf-nasc","pf-email","c-nome","c-cpf","c-nasc","c-tel","c-email","c-obs","bk-code-in"].forEach(i=>{const e=$(i); if(e) e.value="";});
+  const lg=$("c-lgpd"); if(lg) lg.checked=false;
+  $("bk-login-box").classList.add("hidden"); $("bk-code-area").classList.add("hidden"); hideMsg("bk-msg");
+  tsReset("my"); tsReset("bk");
   $("my-list").innerHTML=""; $("my-waitlist").innerHTML=""; $("my-history").innerHTML=""; hideMsg("my-profile-msg");
   $("my-login").classList.remove("hidden"); $("my-area").classList.add("hidden"); $("my-code-area").classList.add("hidden");
   $("my-btn-code").classList.remove("hidden"); $("my-btn-enter").classList.add("hidden"); hideMsg("my-msg");

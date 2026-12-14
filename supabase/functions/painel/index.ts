@@ -80,6 +80,7 @@ async function verifyTurnstile(token: unknown): Promise<boolean> {
       body: new URLSearchParams({ secret, response: token }),
     });
     const j = await r.json().catch(() => ({}));
+    if (j.success !== true) console.warn("Turnstile recusado:", JSON.stringify({ "error-codes": j["error-codes"] || [], hostname: j.hostname || null }));
     return j.success === true;
   } catch (e) {
     console.warn("Falha ao conferir Turnstile:", (e as Error).message);
